@@ -780,9 +780,9 @@ try {
                     throw new RuntimeException('Unable to create private registration document storage.');
                 }
                 $insertDocument = $pdo->prepare(
-                    'INSERT INTO student_registration_request_documents
-                       (request_id, slot_number, original_filename, storage_filename, size_bytes)
-                     VALUES (:request_id, :slot_number, :original_filename, :storage_filename, :size_bytes)'
+                    'INSERT INTO student_registration_request_files
+                       (request_id, file_type, slot_number, original_filename, storage_filename, mime_type, size_bytes)
+                     VALUES (:request_id, \'document\', :slot_number, :original_filename, :storage_filename, \'application/pdf\', :size_bytes)'
                 );
                 foreach ($documentUploads as $upload) {
                     $destination = $storageDirectory . DIRECTORY_SEPARATOR . $upload['storage_filename'];
@@ -812,9 +812,9 @@ try {
             }
             $storedUploads[] = $photoDestination;
             $savePhoto = $pdo->prepare(
-                'INSERT INTO student_registration_request_photos
-                   (request_id, original_filename, storage_filename, mime_type, size_bytes)
-                 VALUES (:request_id, :original_filename, :storage_filename, :mime_type, :size_bytes)'
+                'INSERT INTO student_registration_request_files
+                   (request_id, file_type, slot_number, original_filename, storage_filename, mime_type, size_bytes)
+                 VALUES (:request_id, \'photo\', 1, :original_filename, :storage_filename, :mime_type, :size_bytes)'
             );
             $savePhoto->execute([
                 'request_id' => $requestId,
@@ -829,9 +829,9 @@ try {
             }
             $storedUploads[] = $receiptDestination;
             $saveReceipt = $pdo->prepare(
-                'INSERT INTO student_registration_request_processing_fee_receipts
-                   (request_id, original_filename, storage_filename, mime_type, size_bytes)
-                 VALUES (:request_id, :original_filename, :storage_filename, :mime_type, :size_bytes)'
+                'INSERT INTO student_registration_request_files
+                   (request_id, file_type, slot_number, original_filename, storage_filename, mime_type, size_bytes)
+                 VALUES (:request_id, \'processing_fee_receipt\', 1, :original_filename, :storage_filename, :mime_type, :size_bytes)'
             );
             $saveReceipt->execute([
                 'request_id' => $requestId,
@@ -868,8 +868,8 @@ try {
                     r.email, r.phone, r.application_details, r.request_status, r.created_at, r.reviewed_at,
                     r.processing_fee_receipt_required,
                     p.program_code, p.program_name,
-                    (SELECT COUNT(*) FROM student_registration_request_documents d
-                     WHERE d.request_id = r.request_id) AS document_count
+                    (SELECT COUNT(*) FROM student_registration_request_files d
+                     WHERE d.request_id = r.request_id AND d.file_type = \'document\') AS document_count
              FROM student_registration_requests r
              LEFT JOIN users u ON u.user_id = r.created_user_id
              LEFT JOIN programs p ON p.program_id = r.program_id
@@ -880,9 +880,9 @@ try {
         }
         unset($request);
         $documents = $pdo->prepare(
-            'SELECT document_id, slot_number, original_filename, size_bytes
-             FROM student_registration_request_documents
-             WHERE request_id = :request_id ORDER BY slot_number'
+            'SELECT file_id AS document_id, slot_number, original_filename, size_bytes
+             FROM student_registration_request_files
+             WHERE request_id = :request_id AND file_type = \'document\' ORDER BY slot_number'
         );
         foreach ($requests as &$request) {
             $documents->execute(['request_id' => $request['request_id']]);
@@ -890,7 +890,7 @@ try {
         }
         unset($request);
         $photos = $pdo->prepare(
-            'SELECT original_filename FROM student_registration_request_photos WHERE request_id = :request_id'
+            'SELECT original_filename FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'photo\''
         );
         foreach ($requests as &$request) {
             $photos->execute(['request_id' => $request['request_id']]);
@@ -899,7 +899,7 @@ try {
         unset($request);
         $receipts = $pdo->prepare(
             'SELECT original_filename, mime_type, size_bytes
-             FROM student_registration_request_processing_fee_receipts WHERE request_id = :request_id'
+             FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'processing_fee_receipt\''
         );
         foreach ($requests as &$request) {
             $receipts->execute(['request_id' => $request['request_id']]);
@@ -936,8 +936,8 @@ try {
             }
             if ($status === 'approved' && (int)$registration['year_level'] === 1) {
                 $documentCount = $pdo->prepare(
-                    'SELECT COUNT(*) FROM student_registration_request_documents
-                     WHERE request_id = :request_id'
+                    'SELECT COUNT(*) FROM student_registration_request_files
+                     WHERE request_id = :request_id AND file_type = \'document\''
                 );
                 $documentCount->execute(['request_id' => $requestId]);
                 if ((int)$documentCount->fetchColumn() !== 3) {
@@ -945,8 +945,8 @@ try {
                     send_json(409, ['error' => 'First-year registration cannot be approved until all required documents are submitted.']);
                 }
                 $photoCount = $pdo->prepare(
-                    'SELECT COUNT(*) FROM student_registration_request_photos
-                     WHERE request_id = :request_id'
+                    'SELECT COUNT(*) FROM student_registration_request_files
+                     WHERE request_id = :request_id AND file_type = \'photo\''
                 );
                 $photoCount->execute(['request_id' => $requestId]);
                 if ((int)$photoCount->fetchColumn() !== 1) {
@@ -955,8 +955,8 @@ try {
                 }
                 if ((bool)$registration['processing_fee_receipt_required']) {
                     $receiptCount = $pdo->prepare(
-                        'SELECT COUNT(*) FROM student_registration_request_processing_fee_receipts
-                         WHERE request_id = :request_id'
+                        'SELECT COUNT(*) FROM student_registration_request_files
+                         WHERE request_id = :request_id AND file_type = \'processing_fee_receipt\''
                     );
                     $receiptCount->execute(['request_id' => $requestId]);
                     if ((int)$receiptCount->fetchColumn() !== 1) {
@@ -1018,16 +1018,6 @@ try {
                     'year_level' => (int)$registration['year_level'],
                 ]);
                 $createdUserId = (int)$pdo->lastInsertId();
-                $studentRecord = $pdo->prepare(
-                    'INSERT INTO student_records (user_id, student_number, program_id, year_level, student_status)
-                     VALUES (:user_id, :student_number, :program_id, :year_level, \'active\')'
-                );
-                $studentRecord->execute([
-                    'user_id' => $createdUserId,
-                    'student_number' => $assignedStudentNumber,
-                    'program_id' => $registration['program_id'],
-                    'year_level' => (int)$registration['year_level'],
-                ]);
                 $saveFace = $pdo->prepare('INSERT INTO compreface_student_faces (student_user_id, compreface_subject, template_status, consent_at) VALUES (:student_user_id, :subject, \'active\', :consent_at)');
                 $saveFace->execute(['student_user_id' => $createdUserId, 'subject' => $faceRow['compreface_subject'], 'consent_at' => $faceRow['consent_at']]);
                 $deleteFace = $pdo->prepare('DELETE FROM pending_compreface_student_faces WHERE request_id = :request_id');
@@ -1219,15 +1209,15 @@ try {
         }
         $application['application_details'] = json_decode((string)($application['application_details'] ?? '{}'), true) ?: [];
         $documentQuery = $pdo->prepare(
-            'SELECT document_id, slot_number, original_filename, size_bytes, uploaded_at
-             FROM student_registration_request_documents
-             WHERE request_id = :request_id ORDER BY slot_number'
+            'SELECT file_id AS document_id, slot_number, original_filename, size_bytes, uploaded_at
+             FROM student_registration_request_files
+             WHERE request_id = :request_id AND file_type = \'document\' ORDER BY slot_number'
         );
         $documentQuery->execute(['request_id' => $application['request_id']]);
         $application['documents'] = $documentQuery->fetchAll();
         $photoQuery = $pdo->prepare(
             'SELECT original_filename, mime_type
-             FROM student_registration_request_photos WHERE request_id = :request_id'
+             FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'photo\''
         );
         $photoQuery->execute(['request_id' => $application['request_id']]);
         $application['photo'] = $photoQuery->fetch() ?: null;
@@ -1366,7 +1356,7 @@ try {
                    WHERE student_user_id = :student_user_id
                  ) OR EXISTS (
                    SELECT 1 FROM student_registration_requests r
-                   JOIN student_registration_request_documents d ON d.request_id = r.request_id
+                    JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
                    WHERE r.created_user_id = :created_user_id
                  )'
             );
@@ -1580,9 +1570,10 @@ try {
         $student = require_user('student');
         $photoQuery = $pdo->prepare(
             'SELECT p.storage_filename, p.mime_type
-             FROM student_registration_request_photos p
+             FROM student_registration_request_files p
              JOIN student_registration_requests r ON r.request_id = p.request_id
              WHERE r.created_user_id = :user_id AND r.request_status = \'approved\'
+               AND p.file_type = \'photo\'
              ORDER BY r.reviewed_at DESC, r.request_id DESC LIMIT 1'
         );
         $photoQuery->execute(['user_id' => $student['user_id']]);
@@ -1612,9 +1603,9 @@ try {
         }
         $photoQuery = $pdo->prepare(
             'SELECT p.storage_filename, p.mime_type, r.created_user_id, r.request_status
-             FROM student_registration_request_photos p
+             FROM student_registration_request_files p
              JOIN student_registration_requests r ON r.request_id = p.request_id
-             WHERE p.request_id = :request_id'
+              WHERE p.request_id = :request_id AND p.file_type = \'photo\''
         );
         $photoQuery->execute(['request_id' => $requestId]);
         $photo = $photoQuery->fetch();
@@ -1649,7 +1640,7 @@ try {
         }
         $receiptQuery = $pdo->prepare(
             'SELECT original_filename, storage_filename, mime_type
-             FROM student_registration_request_processing_fee_receipts WHERE request_id = :request_id'
+             FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'processing_fee_receipt\''
         );
         $receiptQuery->execute(['request_id' => $requestId]);
         $receipt = $receiptQuery->fetch();
@@ -1679,9 +1670,9 @@ try {
         }
         $document = $pdo->prepare(
             'SELECT d.original_filename, d.storage_filename, r.created_user_id, r.request_status
-             FROM student_registration_request_documents d
+             FROM student_registration_request_files d
              JOIN student_registration_requests r ON r.request_id = d.request_id
-             WHERE d.document_id = :document_id'
+             WHERE d.file_id = :document_id AND d.file_type = \'document\''
         );
         $document->execute(['document_id' => $documentId]);
         $file = $document->fetch();
@@ -1754,7 +1745,6 @@ try {
              JOIN courses c ON c.course_id = co.course_id
              JOIN users sp ON sp.user_id = e.student_user_id
              JOIN programs p ON p.program_id = sp.program_id
-             JOIN student_records sr ON sr.user_id = sp.user_id
              JOIN program_courses pc ON pc.program_id = sp.program_id
                AND pc.course_id = c.course_id
              JOIN academic_terms t ON t.term_id = co.term_id AND t.term_status = \'active\'
@@ -1775,7 +1765,7 @@ try {
             }
             $lookup = $pdo->prepare(
                 'SELECT u.user_id, u.full_name, u.email, u.role,
-                        EXISTS (SELECT 1 FROM student_records sr WHERE sr.user_id = u.user_id) AS has_record
+                        (u.student_number IS NOT NULL AND u.program_id IS NOT NULL AND u.year_level IS NOT NULL) AS has_record
                  FROM users u WHERE u.email = :email LIMIT 1'
             );
             $lookup->execute(['email' => $email]);
@@ -1801,7 +1791,7 @@ try {
             }
 
             if (array_key_exists('is_irregular', $patchBody)) {
-                $updateIrregular = $pdo->prepare('UPDATE student_records SET is_irregular = :is_irregular WHERE user_id = :user_id');
+                $updateIrregular = $pdo->prepare('UPDATE users SET is_irregular = :is_irregular WHERE user_id = :user_id AND role = \'student\'');
                 $updateIrregular->execute(['is_irregular' => !empty($patchBody['is_irregular']) ? 1 : 0, 'user_id' => $userId]);
                 if ($updateIrregular->rowCount() !== 1) send_json(404, ['error' => 'That student record was not found.']);
                 send_json(200, ['message' => 'Student classification updated.']);
@@ -1827,7 +1817,6 @@ try {
                  WHERE user_id = :user_id'
             );
             $withdraw->execute(['user_id' => $userId]);
-            $pdo->prepare('UPDATE student_records SET student_status = \'withdrawn\' WHERE user_id = :user_id')->execute(['user_id' => $userId]);
             $pdo->commit();
             send_json(200, ['message' => 'Student withdrawn. Their account was suspended and academic records were retained.']);
         }
@@ -1852,9 +1841,7 @@ try {
                 $pdo->rollBack();
                 send_json(404, ['error' => 'Student account does not exist.']);
             }
-            $exists = $pdo->prepare('SELECT 1 FROM student_records WHERE user_id = :user_id');
-            $exists->execute(['user_id' => $userId]);
-            if ($exists->fetchColumn() || $account['student_number'] !== null || $account['program_id'] !== null) {
+            if ($account['student_number'] !== null || $account['program_id'] !== null || $account['year_level'] !== null) {
                 $pdo->rollBack();
                 send_json(409, ['error' => 'Student account already exists.']);
             }
@@ -1865,10 +1852,8 @@ try {
                 send_json(422, ['error' => 'Select an active academic program.']);
             }
             $studentNumber = next_student_number($pdo);
-            $update = $pdo->prepare('UPDATE users SET student_number = :student_number, program_id = :program_id, year_level = :year_level, student_status = \'active\', account_status = \'active\' WHERE user_id = :user_id');
-            $update->execute(['student_number' => $studentNumber, 'program_id' => $programId, 'year_level' => $yearLevel, 'user_id' => $userId]);
-            $insert = $pdo->prepare('INSERT INTO student_records (user_id, student_number, program_id, year_level, student_status, is_irregular) VALUES (:user_id, :student_number, :program_id, :year_level, \'active\', :is_irregular)');
-            $insert->execute(['user_id' => $userId, 'student_number' => $studentNumber, 'program_id' => $programId, 'year_level' => $yearLevel, 'is_irregular' => !empty($body['is_irregular']) ? 1 : 0]);
+            $update = $pdo->prepare('UPDATE users SET student_number = :student_number, program_id = :program_id, year_level = :year_level, student_status = \'active\', is_irregular = :is_irregular, account_status = \'active\' WHERE user_id = :user_id');
+            $update->execute(['student_number' => $studentNumber, 'program_id' => $programId, 'year_level' => $yearLevel, 'is_irregular' => !empty($body['is_irregular']) ? 1 : 0, 'user_id' => $userId]);
             $subject = compreface_new_subject('student', $userId);
             try {
                 compreface_register_images($subject, $faceImages);
@@ -1886,10 +1871,9 @@ try {
         require_user('registrar');
         $statement = $pdo->query(
             'SELECT u.user_id, u.full_name, u.email, u.student_number, u.year_level,
-                    u.student_status, sr.is_irregular, p.program_name,
+                    u.student_status, u.is_irregular, p.program_name,
                     COALESCE(SUM(CASE WHEN e.enrollment_status = \'approved\' THEN c.units ELSE 0 END), 0) AS units
-             FROM student_records sr
-             JOIN users u ON u.user_id = sr.user_id
+             FROM users u
              JOIN programs p ON p.program_id = u.program_id
              LEFT JOIN enrollments e ON e.student_user_id = u.user_id
              LEFT JOIN course_offerings co ON co.offering_id = e.offering_id
@@ -1897,7 +1881,7 @@ try {
              LEFT JOIN courses c ON c.course_id = co.course_id AND t.term_id IS NOT NULL
              WHERE u.role = \'student\'
              GROUP BY u.user_id, u.full_name, u.email, u.student_number,
-                      u.year_level, u.student_status, sr.is_irregular, p.program_name
+                       u.year_level, u.student_status, u.is_irregular, p.program_name
              ORDER BY u.full_name'
         );
         $programs = $pdo->query('SELECT program_id, program_name FROM programs WHERE is_active = 1 ORDER BY program_name')->fetchAll();
@@ -1909,7 +1893,7 @@ try {
         if ($method === 'GET') {
             $studentUserId = filter_var($_GET['student_user_id'] ?? null, FILTER_VALIDATE_INT);
             if (!$studentUserId) send_json(422, ['error' => 'Select a student record.']);
-            $studentQuery = $pdo->prepare('SELECT program_id FROM student_records WHERE user_id = :user_id');
+            $studentQuery = $pdo->prepare('SELECT program_id FROM users WHERE user_id = :user_id AND role = \'student\' AND student_number IS NOT NULL');
             $studentQuery->execute(['user_id' => $studentUserId]);
             $programId = $studentQuery->fetchColumn();
             if (!$programId) send_json(404, ['error' => 'That student record was not found.']);
@@ -1944,8 +1928,8 @@ try {
                 send_json(422, ['error' => 'Choose a student, course, term, and result status.']);
             }
             $valid = $pdo->prepare(
-                'SELECT 1 FROM student_records sr JOIN program_courses pc ON pc.program_id = sr.program_id AND pc.course_id = :course_id
-                 JOIN academic_terms t ON t.term_id = :term_id WHERE sr.user_id = :student_user_id'
+                'SELECT 1 FROM users u JOIN program_courses pc ON pc.program_id = u.program_id AND pc.course_id = :course_id
+                 JOIN academic_terms t ON t.term_id = :term_id WHERE u.user_id = :student_user_id AND u.role = \'student\' AND u.student_number IS NOT NULL'
             );
             $valid->execute(['course_id' => $courseId, 'term_id' => $termId, 'student_user_id' => $studentUserId]);
             if (!$valid->fetchColumn()) send_json(422, ['error' => 'The selected course and term must belong to the student’s academic record.']);
@@ -1988,7 +1972,7 @@ try {
             if ($status === 'active') {
                 $studentWithoutRecord = $pdo->prepare(
                     'SELECT 1 FROM users u WHERE u.user_id = :user_id AND u.role = \'student\'
-                     AND NOT EXISTS (SELECT 1 FROM student_records sr WHERE sr.user_id = u.user_id)'
+                     AND (u.student_number IS NULL OR u.program_id IS NULL OR u.year_level IS NULL)'
                 );
                 $studentWithoutRecord->execute(['user_id' => $userId]);
                 if ($studentWithoutRecord->fetchColumn()) {
@@ -2180,7 +2164,7 @@ try {
                         'SELECT
                            SUM(CASE WHEN year_level + :step_advanced <= 4 THEN 1 ELSE 0 END) AS students_advanced,
                            SUM(CASE WHEN year_level + :step_graduated > 4 THEN 1 ELSE 0 END) AS students_graduated
-                         FROM student_records WHERE student_status = \'active\''
+                          FROM users WHERE role = \'student\' AND student_status = \'active\''
                     );
                     $studentCounts->execute([
                         'step_advanced' => $yearsAdvanced,
@@ -2191,21 +2175,15 @@ try {
                     $progression['students_graduated'] = (int)($counts['students_graduated'] ?? 0);
 
                     $advanceStudents = $pdo->prepare(
-                        'UPDATE student_records
+                        'UPDATE users
                          SET student_status = CASE WHEN year_level + :step_for_status > 4 THEN \'graduated\' ELSE \'active\' END,
                              year_level = LEAST(4, year_level + :step_for_level)
-                         WHERE student_status = \'active\''
+                         WHERE role = \'student\' AND student_status = \'active\''
                     );
                     $advanceStudents->execute([
                         'step_for_status' => $yearsAdvanced,
                         'step_for_level' => $yearsAdvanced,
                     ]);
-                    $syncStudentAccounts = $pdo->prepare(
-                        'UPDATE users u JOIN student_records sr ON sr.user_id = u.user_id
-                         SET u.year_level = sr.year_level, u.student_status = sr.student_status
-                         WHERE u.role = \'student\''
-                    );
-                    $syncStudentAccounts->execute();
                 }
                 $pdo->exec('UPDATE academic_years SET is_current = 0');
                 $setCurrentYear = $pdo->prepare('UPDATE academic_years SET is_current = 1 WHERE academic_year_id = :academic_year_id');
@@ -2287,18 +2265,17 @@ try {
         $statement = $pdo->prepare(
             'SELECT co.offering_id, co.course_id, c.course_code, c.course_title, c.units,
                     co.section_code, COALESCE(co.instructor_name, \'Unassigned\') AS instructor,
-                    pc.recommended_year, pc.recommended_semester, sr.is_irregular
+                    pc.recommended_year, pc.recommended_semester, sp.is_irregular
              FROM course_offerings co
              JOIN courses c ON c.course_id = co.course_id
              JOIN users sp ON sp.user_id = :student_user_id
              JOIN programs p ON p.program_id = sp.program_id
-             JOIN student_records sr ON sr.user_id = sp.user_id
              JOIN program_courses pc ON pc.program_id = sp.program_id
                AND pc.course_id = c.course_id
              JOIN academic_terms t ON t.term_id = co.term_id AND t.term_status = \'active\'
              WHERE co.offering_status = \'open\' AND c.course_status = \'active\'
                AND co.section_code LIKE CONCAT(p.program_code, \'-\', pc.recommended_year, \'-%\')
-               AND (pc.recommended_year = sp.year_level OR (sr.is_irregular = 1 AND
+                AND (pc.recommended_year = sp.year_level OR (sp.is_irregular = 1 AND
                     (pc.recommended_year > sp.year_level OR EXISTS (
                       SELECT 1 FROM student_course_results prior
                       WHERE prior.student_user_id = sp.user_id AND prior.course_id = c.course_id
@@ -2343,7 +2320,7 @@ try {
         );
         $statement->execute(['student_user_id' => $user['user_id']]);
         $catalog = $statement->fetchAll();
-        $studentRecord = $pdo->prepare('SELECT program_id, year_level FROM student_records WHERE user_id = :student_user_id');
+        $studentRecord = $pdo->prepare('SELECT program_id, year_level FROM users WHERE user_id = :student_user_id AND role = \'student\'');
         $studentRecord->execute(['student_user_id' => $user['user_id']]);
         $academicRecord = $studentRecord->fetch();
         foreach ($catalog as &$course) {
@@ -2393,17 +2370,15 @@ try {
                             COALESCE(sp.first_name, sp.full_name) AS first_name,
                             COALESCE(sp.last_name, "") AS last_name, sp.name_suffix,
                             sp.email AS student_email, sp.year_level,
-                            COALESCE(section_assignment.section_code, roster.section_code) AS section_code
+                            section_assignment.section_code AS section_code
                      FROM users sp
                      JOIN users account ON account.user_id = sp.user_id AND account.account_status = "active"
                      LEFT JOIN student_section_assignments section_assignment
                        ON section_assignment.student_user_id = sp.user_id
                       AND section_assignment.term_id = :term_id
-                     LEFT JOIN campus_student_registry roster ON roster.student_number = sp.student_number
                      WHERE sp.role = "student" AND sp.program_id = :program_id
                        AND sp.student_status = "active" AND sp.year_level IS NOT NULL
-                     ORDER BY section_assignment.section_code, roster.section_code,
-                              sp.year_level, sp.full_name'
+                      ORDER BY section_assignment.section_code, sp.year_level, sp.full_name'
                 );
                 $rosterQuery->execute(['program_id' => $programId, 'term_id' => $termId]);
                 $roster = $rosterQuery->fetchAll();
@@ -2485,13 +2460,12 @@ try {
 
                 $profiles = $pdo->prepare(
                     'SELECT sp.user_id, sp.year_level,
-                            COALESCE(section_assignment.section_code, r.section_code) AS section_code
+                            section_assignment.section_code AS section_code
                      FROM users sp
                      JOIN users u ON u.user_id = sp.user_id AND u.account_status = \'active\'
                      LEFT JOIN student_section_assignments section_assignment
                        ON section_assignment.student_user_id = sp.user_id
                       AND section_assignment.term_id = :term_id
-                     LEFT JOIN campus_student_registry r ON r.student_number = sp.student_number
                      WHERE sp.program_id = :program_id AND sp.student_status = \'active\'
                      ORDER BY sp.student_number'
                 );
@@ -2568,14 +2542,13 @@ try {
                 }
                 $studentList = $pdo->prepare(
                     'SELECT sp.user_id, sp.student_number, p.program_code, sp.year_level,
-                            COALESCE(section_assignment.section_code, roster.section_code, "A") AS section_letter
+                            COALESCE(section_assignment.section_code, "A") AS section_letter
                      FROM users sp
                      JOIN users u ON u.user_id = sp.user_id AND u.account_status = "active"
                      JOIN programs p ON p.program_id = sp.program_id AND p.is_active = 1
                      LEFT JOIN student_section_assignments section_assignment
                        ON section_assignment.student_user_id = sp.user_id
                       AND section_assignment.term_id = :term_id
-                     LEFT JOIN campus_student_registry roster ON roster.student_number = sp.student_number
                      WHERE sp.program_id = :program_id AND sp.student_status = "active"
                      ORDER BY sp.student_number'
                 );
@@ -2721,10 +2694,9 @@ try {
                     $countSection = $pdo->prepare(
                         'SELECT COUNT(*) FROM users s
                          LEFT JOIN student_section_assignments a ON a.student_user_id = s.user_id AND a.term_id = :term_id
-                         LEFT JOIN campus_student_registry r ON r.student_number = s.student_number
                          WHERE s.program_id = :program_id AND s.year_level = :year_level AND s.role = \'student\'
                            AND s.student_status = \'active\'
-                           AND COALESCE(a.section_code, r.section_code) = :section_code'
+                            AND a.section_code = :section_code'
                     );
                     $countSection->execute([
                         'term_id' => $termId,
@@ -2787,19 +2759,18 @@ try {
             $students = $pdo->query(
                 'SELECT sp.user_id, sp.student_number, u.full_name AS student_name,
                         sp.program_id, p.program_code, p.program_name, sp.year_level,
-                        sr.is_irregular,
+                        sp.is_irregular,
                         (EXISTS (
                             SELECT 1 FROM student_document_registration_requests documents
                             WHERE documents.student_user_id = sp.user_id
                           ) OR EXISTS (
                             SELECT 1 FROM student_registration_requests registration
-                            JOIN student_registration_request_documents documents
-                              ON documents.request_id = registration.request_id
+                            JOIN student_registration_request_files documents
+                              ON documents.request_id = registration.request_id AND documents.file_type = \'document\'
                             WHERE registration.created_user_id = sp.user_id
                           )) AS has_submitted_documents
                  FROM users sp
                  JOIN users u ON u.user_id = sp.user_id AND u.account_status = \'active\'
-                 JOIN student_records sr ON sr.user_id = sp.user_id
                  JOIN programs p ON p.program_id = sp.program_id AND p.is_active = 1
                  WHERE sp.student_status = \'active\'
                  ORDER BY p.program_code, sp.year_level, u.full_name'
@@ -2819,7 +2790,7 @@ try {
             if ($studentUserId && $termId) {
                 $preview = $pdo->prepare(
                     'SELECT c.course_id, c.course_code, c.course_title, c.units,
-                            COALESCE(section_assignment.section_code, roster.section_code, \'A\') AS section_letter,
+                            COALESCE(section_assignment.section_code, \'A\') AS section_letter,
                             EXISTS (
                               SELECT 1 FROM enrollments e
                               JOIN course_offerings co ON co.offering_id = e.offering_id
@@ -2839,7 +2810,6 @@ try {
                      JOIN courses c ON c.course_id = pc.course_id AND c.course_status = \'active\'
                      LEFT JOIN student_section_assignments section_assignment
                        ON section_assignment.student_user_id = sp.user_id AND section_assignment.term_id = t.term_id
-                     LEFT JOIN campus_student_registry roster ON roster.student_number = sp.student_number
                      WHERE sp.user_id = :student_user_id AND sp.student_status = \'active\'
                      ORDER BY c.course_code'
                 );
@@ -2862,7 +2832,7 @@ try {
             $lockTerm->execute(['term_id' => $termId]);
             $studentQuery = $pdo->prepare(
                 'SELECT sp.user_id, sp.student_number, sp.email, p.program_code, sp.year_level,
-                        COALESCE(section_assignment.section_code, roster.section_code, \'A\') AS section_letter,
+                        COALESCE(section_assignment.section_code, \'A\') AS section_letter,
                         t.term_id, t.term_name, t.term_status, ay.year_label
                  FROM users sp
                  JOIN users u ON u.user_id = sp.user_id AND u.account_status = \'active\'
@@ -2873,7 +2843,6 @@ try {
                  JOIN academic_years ay ON ay.academic_year_id = t.academic_year_id
                  LEFT JOIN student_section_assignments section_assignment
                    ON section_assignment.student_user_id = sp.user_id AND section_assignment.term_id = t.term_id
-                 LEFT JOIN campus_student_registry roster ON roster.student_number = sp.student_number
                  WHERE sp.user_id = :student_user_id AND sp.student_status = \'active\'
                  FOR UPDATE'
             );
@@ -2886,15 +2855,14 @@ try {
 
             $section = (string)$student['section_letter'];
             $sectionCountsQuery = $pdo->prepare(
-                'SELECT COALESCE(a.section_code, r.section_code) AS section_code, COUNT(*) AS student_count
+                'SELECT a.section_code AS section_code, COUNT(*) AS student_count
                  FROM users s
                  LEFT JOIN student_section_assignments a ON a.student_user_id = s.user_id AND a.term_id = :term_id
-                 LEFT JOIN campus_student_registry r ON r.student_number = s.student_number
                  WHERE s.program_id = (
                    SELECT program_id FROM users WHERE user_id = :student_user_id
                  ) AND s.year_level = :year_level AND s.role = \'student\' AND s.student_status = \'active\'
-                   AND COALESCE(a.section_code, r.section_code) IN (\'A\', \'B\', \'C\')
-                 GROUP BY COALESCE(a.section_code, r.section_code)'
+                    AND a.section_code IN (\'A\', \'B\', \'C\')
+                 GROUP BY a.section_code'
             );
             $sectionCountsQuery->execute([
                 'term_id' => $termId,
@@ -2945,7 +2913,7 @@ try {
                        WHERE student_user_id = :student_user_id
                      ) OR EXISTS (
                        SELECT 1 FROM student_registration_requests r
-                       JOIN student_registration_request_documents d ON d.request_id = r.request_id
+                        JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
                        WHERE r.created_user_id = :created_user_id
                      )'
                 );
@@ -3130,7 +3098,7 @@ try {
                        WHERE student_user_id = :student_user_id
                      ) OR EXISTS (
                        SELECT 1 FROM student_registration_requests r
-                       JOIN student_registration_request_documents d ON d.request_id = r.request_id
+                        JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
                        WHERE r.created_user_id = :created_user_id
                      )'
                 );
@@ -3147,18 +3115,17 @@ try {
             $requestedOffering = $pdo->prepare(
                 'SELECT co.course_id, co.term_id, co.capacity, c.course_code, p.program_code,
                         co.section_code, sp.program_id, sp.year_level, pc.recommended_year,
-                        pc.recommended_semester, sr.is_irregular
+                        pc.recommended_semester, sp.is_irregular
                  FROM course_offerings co
                  JOIN courses c ON c.course_id = co.course_id
                  JOIN users sp ON sp.user_id = :student_user_id
                  JOIN programs p ON p.program_id = sp.program_id
-                 JOIN student_records sr ON sr.user_id = sp.user_id
                  JOIN program_courses pc ON pc.program_id = sp.program_id
                    AND pc.course_id = c.course_id
                  JOIN academic_terms t ON t.term_id = co.term_id AND t.term_status = \'active\'
                  WHERE co.offering_id = :offering_id
                    AND co.section_code LIKE CONCAT(p.program_code, \'-\', pc.recommended_year, \'-%\')
-                   AND (pc.recommended_year = sp.year_level OR sr.is_irregular = 1)
+                   AND (pc.recommended_year = sp.year_level OR sp.is_irregular = 1)
                    AND co.offering_status = \'open\' AND c.course_status = \'active\''
             );
             $requestedOffering->execute(['offering_id' => $offeringId, 'student_user_id' => $user['user_id']]);
@@ -3222,14 +3189,13 @@ try {
             }
             if (!$assignedSection) {
                 $countsQuery = $pdo->prepare(
-                    'SELECT COALESCE(a.section_code, r.section_code) AS section_code, COUNT(*) AS student_count
+                    'SELECT a.section_code AS section_code, COUNT(*) AS student_count
                      FROM users s
                      LEFT JOIN student_section_assignments a ON a.student_user_id = s.user_id AND a.term_id = :term_id
-                     LEFT JOIN campus_student_registry r ON r.student_number = s.student_number
                      WHERE s.program_id = :program_id AND s.year_level = :year_level AND s.role = \'student\'
                        AND s.student_status = \'active\'
-                       AND COALESCE(a.section_code, r.section_code) IN (\'A\', \'B\', \'C\')
-                     GROUP BY COALESCE(a.section_code, r.section_code)'
+                        AND a.section_code IN (\'A\', \'B\', \'C\')
+                     GROUP BY a.section_code'
                 );
                 $countsQuery->execute([
                     'term_id' => $requested['term_id'],
@@ -3388,11 +3354,10 @@ try {
             $statement = $pdo->query(
                 'SELECT e.request_code, e.enrollment_status, e.requested_at,
                         e.decision_note, e.offering_id, s.student_number,
-                        student.full_name AS student_name, p.program_name, sr.is_irregular,
+                        student.full_name AS student_name, p.program_name, s.is_irregular,
                         c.course_code, c.course_title, c.units
                  FROM enrollments e
                  JOIN users s ON s.user_id = e.student_user_id
-                 JOIN student_records sr ON sr.user_id = s.user_id
                  JOIN users student ON student.user_id = s.user_id
                  JOIN programs p ON p.program_id = s.program_id
                  JOIN course_offerings co ON co.offering_id = e.offering_id
@@ -3416,12 +3381,11 @@ try {
 
             if ($status === 'approved') {
                 $eligibilityQuery = $pdo->prepare(
-                    'SELECT e.student_user_id, sp.program_id, sp.year_level, sr.is_irregular,
+                    'SELECT e.student_user_id, sp.program_id, sp.year_level, sp.is_irregular,
                             c.course_id, pc.recommended_year, pc.recommended_semester,
                             EXISTS (SELECT 1 FROM student_course_results prior WHERE prior.student_user_id = sp.user_id
                                     AND prior.course_id = c.course_id AND prior.result_status = \'failed\') AS is_retake
                      FROM enrollments e JOIN users sp ON sp.user_id = e.student_user_id
-                     JOIN student_records sr ON sr.user_id = sp.user_id
                      JOIN course_offerings co ON co.offering_id = e.offering_id
                      JOIN academic_terms t ON t.term_id = co.term_id
                      JOIN courses c ON c.course_id = co.course_id

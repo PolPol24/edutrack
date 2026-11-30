@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS users (
   program_id VARCHAR(10) NULL,
   year_level TINYINT UNSIGNED NULL,
   student_status ENUM('active', 'on_leave', 'graduated', 'withdrawn') NULL,
+  is_irregular BOOLEAN NOT NULL DEFAULT FALSE,
   employee_number VARCHAR(30) NULL,
   department_id BIGINT UNSIGNED NULL,
   office VARCHAR(160) NULL,
@@ -160,49 +161,26 @@ CREATE TABLE IF NOT EXISTS student_registration_requests (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS student_registration_request_documents (
-  document_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS student_registration_request_files (
+  file_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   request_id BIGINT UNSIGNED NOT NULL,
-  slot_number TINYINT UNSIGNED NOT NULL,
+  file_type ENUM('document', 'photo', 'processing_fee_receipt') NOT NULL,
+  slot_number TINYINT UNSIGNED NOT NULL DEFAULT 1,
   original_filename VARCHAR(255) NOT NULL,
   storage_filename VARCHAR(40) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
   size_bytes INT UNSIGNED NOT NULL,
   uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (document_id),
-  UNIQUE KEY uq_registration_request_document_slot (request_id, slot_number),
-  UNIQUE KEY uq_registration_request_document_storage (storage_filename),
-  CONSTRAINT chk_registration_request_document_slot CHECK (slot_number BETWEEN 1 AND 3),
-  CONSTRAINT fk_registration_request_documents_request
+  PRIMARY KEY (file_id),
+  UNIQUE KEY uq_registration_request_file_slot (request_id, file_type, slot_number),
+  UNIQUE KEY uq_registration_request_file_storage (storage_filename),
+  CONSTRAINT chk_registration_request_file_slot CHECK (
+    (file_type = 'document' AND slot_number BETWEEN 1 AND 3)
+    OR (file_type <> 'document' AND slot_number = 1)
+  ),
+  CONSTRAINT fk_registration_request_files_request
     FOREIGN KEY (request_id) REFERENCES student_registration_requests (request_id)
     ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS student_registration_request_photos (
-  request_id BIGINT UNSIGNED NOT NULL,
-  original_filename VARCHAR(255) NOT NULL,
-  storage_filename VARCHAR(40) NOT NULL,
-  mime_type VARCHAR(30) NOT NULL,
-  size_bytes INT UNSIGNED NOT NULL,
-  uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (request_id),
-  UNIQUE KEY uq_registration_request_photo_storage (storage_filename),
-  CONSTRAINT fk_registration_request_photos_request
-    FOREIGN KEY (request_id) REFERENCES student_registration_requests (request_id)
-    ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS student_registration_request_processing_fee_receipts (
-  request_id BIGINT UNSIGNED NOT NULL,
-  original_filename VARCHAR(255) NOT NULL,
-  storage_filename VARCHAR(40) NOT NULL,
-  mime_type VARCHAR(30) NOT NULL,
-  size_bytes INT UNSIGNED NOT NULL,
-  uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (request_id),
-  UNIQUE KEY uq_registration_request_receipt_storage (storage_filename),
-  CONSTRAINT fk_registration_request_receipt_request
-    FOREIGN KEY (request_id) REFERENCES student_registration_requests (request_id)
-    ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS student_document_registration_requests (
@@ -238,25 +216,6 @@ CREATE TABLE IF NOT EXISTS student_registration_documents (
   UNIQUE KEY uq_registration_document_storage (storage_filename),
   CONSTRAINT chk_registration_document_slot CHECK (slot_number BETWEEN 1 AND 3),
   CONSTRAINT fk_registration_documents_request FOREIGN KEY (request_id) REFERENCES student_document_registration_requests (request_id)
-    ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS campus_student_registry (
-  student_number VARCHAR(30) NOT NULL,
-  first_name VARCHAR(80) NOT NULL,
-  last_name VARCHAR(80) NOT NULL,
-  student_email VARCHAR(254) NOT NULL,
-  name_suffix VARCHAR(20) NULL,
-  date_of_birth DATE NOT NULL,
-  program_id VARCHAR(10) NOT NULL,
-  year_level TINYINT UNSIGNED NOT NULL,
-  section_code CHAR(1) NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (student_number),
-  UNIQUE KEY uq_campus_registry_email (student_email),
-  KEY ix_campus_registry_program_year (program_id, year_level),
-  CONSTRAINT chk_campus_registry_year CHECK (year_level BETWEEN 1 AND 4),
-  CONSTRAINT fk_campus_registry_program FOREIGN KEY (program_id) REFERENCES programs (program_id)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -385,23 +344,6 @@ CREATE TABLE IF NOT EXISTS enrollments (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
--- Registrar-maintained academic records are distinct from login accounts.
-CREATE TABLE IF NOT EXISTS student_records (
-  user_id BIGINT UNSIGNED NOT NULL,
-  student_number VARCHAR(30) NOT NULL,
-  program_id VARCHAR(10) NOT NULL,
-  year_level TINYINT UNSIGNED NOT NULL,
-  student_status ENUM('active', 'on_leave', 'graduated', 'withdrawn') NOT NULL DEFAULT 'active',
-  is_irregular BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (user_id), UNIQUE KEY uq_student_records_number (student_number),
-  KEY ix_student_records_program_year (program_id, year_level, student_status),
-  CONSTRAINT chk_student_records_year CHECK (year_level BETWEEN 1 AND 4),
-  CONSTRAINT fk_student_records_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_student_records_program FOREIGN KEY (program_id) REFERENCES programs (program_id) ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS course_prerequisites (
   program_id VARCHAR(10) NOT NULL, course_id VARCHAR(10) NOT NULL, prerequisite_course_id VARCHAR(10) NOT NULL,
   PRIMARY KEY (program_id, course_id, prerequisite_course_id),
@@ -416,15 +358,11 @@ CREATE TABLE IF NOT EXISTS student_course_results (
   result_status ENUM('passed', 'failed', 'incomplete') NOT NULL,
   recorded_by_user_id BIGINT UNSIGNED NOT NULL, recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (result_id), UNIQUE KEY uq_student_course_result (student_user_id, course_id, term_id),
-  CONSTRAINT fk_student_result_student FOREIGN KEY (student_user_id) REFERENCES student_records (user_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_student_result_user FOREIGN KEY (student_user_id) REFERENCES users (user_id) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_student_result_course FOREIGN KEY (course_id) REFERENCES courses (course_id) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_student_result_term FOREIGN KEY (term_id) REFERENCES academic_terms (term_id) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_student_result_recorder FOREIGN KEY (recorded_by_user_id) REFERENCES users (user_id) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
-
-INSERT IGNORE INTO student_records (user_id, student_number, program_id, year_level, student_status)
-SELECT user_id, student_number, program_id, year_level, COALESCE(student_status, 'active') FROM users
-WHERE role = 'student' AND student_number IS NOT NULL AND program_id IS NOT NULL AND year_level IS NOT NULL;
 
 -- 5. Application settings
 CREATE TABLE IF NOT EXISTS system_settings (

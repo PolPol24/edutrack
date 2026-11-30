@@ -61,8 +61,24 @@ XAMPP provides Apache, PHP, MySQL, and phpMyAdmin for local development.
    [`database/migrations/20261125_section_capacity_10.sql`](./database/migrations/20261125_section_capacity_10.sql)
    to set the maximum section offering capacity to 10. Apply
    [`database/migrations/20261126_student_records_and_course_eligibility.sql`](./database/migrations/20261126_student_records_and_course_eligibility.sql)
-   to separate student login accounts from registrar academic records and add prerequisite/result history. Until an official prerequisite checklist is loaded, the system uses earlier required curriculum courses as a temporary prerequisite rule.
+   to add prerequisite/result history. Existing databases should then apply
+   [`database/migrations/20261130_merge_student_records_into_users.sql`](./database/migrations/20261130_merge_student_records_into_users.sql)
+   to keep each student's academic profile on `users`, move irregular-student
+   status, point course results directly to user accounts, and remove
+   `student_records`. Until an official prerequisite checklist is loaded, the
+   system uses earlier required curriculum courses as a temporary prerequisite rule.
    Apply [`database/migrations/20261127_seed_three_academic_years.sql`](./database/migrations/20261127_seed_three_academic_years.sql) to add the next three academic years and their first and second semesters.
+   Existing databases that contain the separate registration document, photo,
+   and processing-fee receipt tables should then apply
+   [`database/migrations/20261130_unify_student_registration_request_files.sql`](./database/migrations/20261130_unify_student_registration_request_files.sql).
+   It migrates those uploads into `student_registration_request_files` before
+   removing the three legacy tables. Fresh installs already get the unified
+   table from the base schema and should not run this upgrade migration.
+   Existing databases should also apply
+   [`database/migrations/20261130_remove_campus_student_registry.sql`](./database/migrations/20261130_remove_campus_student_registry.sql)
+   after the earlier roster migrations. The API now reads section assignments
+   from `student_section_assignments`, and new student applications do not need
+   a preloaded campus roster.
    These migrations do not reset existing
    records. The consolidated schema stores login credentials and student/employee
    attributes directly in `users`. Instructor names on course offerings remain
