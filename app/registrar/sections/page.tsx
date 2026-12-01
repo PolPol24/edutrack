@@ -160,9 +160,19 @@ export default function Page() {
   }, [programId, termId]);
 
   useEffect(() => {
-    load().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load section management."))
-      .finally(() => setLoading(false));
-  }, [load]);
+    let active = true;
+    apiRequest<SectionsData>("registrar_sections")
+      .then((data) => {
+        if (!active) return;
+        setPrograms(data.programs);
+        setTerms(data.terms);
+        setProgramId((current) => current || data.programs[0]?.program_id || "");
+        setTermId((current) => current || String(data.terms.find((item) => item.term_status === "active")?.term_id ?? data.terms[0]?.term_id ?? ""));
+      })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load section management."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!programId || !termId) return;

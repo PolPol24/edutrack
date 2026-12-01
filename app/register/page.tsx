@@ -1,11 +1,17 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileUp, GraduationCap, ImagePlus, Mail, Phone, UserRound } from "lucide-react";
 import { apiRequest } from "@/lib/api";
-import FaceEnrollmentCapture, { FaceCapture } from "@/components/FaceEnrollmentCapture";
+import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import { decimalNumber, digitsOnly, lettersAndNamePunctuation, phoneNumber } from "@/lib/input-sanitizers";
+
+const FaceEnrollmentCapture = dynamic(() => import("@/components/FaceEnrollmentCapture"), {
+  ssr: false,
+  loading: () => <div className="rounded-lg bg-slate-100 px-3 py-3 text-sm text-slate-500" aria-live="polite">Loading camera controls…</div>,
+});
 
 type Program = { program_id: string; program_code: string; program_name: string };
 type ApplicationDetails = Record<string, string>;

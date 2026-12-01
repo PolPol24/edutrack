@@ -1,12 +1,18 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Eye, Search, UserPlus, UserX, X, CheckCircle2 } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import ActionConfirmation from "@/components/ActionConfirmation";
-import FaceEnrollmentCapture, { FaceCapture } from "@/components/FaceEnrollmentCapture";
+import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import { apiRequest } from "@/lib/api";
+
+const FaceEnrollmentCapture = dynamic(() => import("@/components/FaceEnrollmentCapture"), {
+  ssr: false,
+  loading: () => <div className="rounded-lg bg-slate-100 px-3 py-3 text-sm text-slate-500" aria-live="polite">Loading camera controls…</div>,
+});
 
 type Student = { user_id: number; student_number: string; name: string; email: string; program: string; year: number; status: string; units: number; is_irregular: number | string };
 type StudentRow = { user_id: number; student_number: string; full_name: string; email: string; program_name: string; year_level: number; student_status: string; units: number; is_irregular: number | string };

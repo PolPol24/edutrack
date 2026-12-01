@@ -53,6 +53,60 @@ function course_prerequisite_check(PDO $pdo, int $studentUserId, string $program
     ];
 }
 
+function course_prerequisite_checks(PDO $pdo, int $studentUserId, string $programId): array
+{
+    $statement = $pdo->prepare(
+        'SELECT course_id, prerequisite_course_id
+         FROM course_prerequisites WHERE program_id = :program_id'
+    );
+    $statement->execute(['program_id' => $programId]);
+    $prerequisitesByCourse = [];
+    $prerequisiteIds = [];
+    foreach ($statement->fetchAll() as $row) {
+        $courseId = (string)$row['course_id'];
+        $prerequisiteId = (string)$row['prerequisite_course_id'];
+        $prerequisitesByCourse[$courseId][] = $prerequisiteId;
+        $prerequisiteIds[$prerequisiteId] = true;
+    }
+
+    $latestResults = [];
+    if ($prerequisiteIds) {
+        $parameters = ['student_user_id' => $studentUserId];
+        $placeholders = [];
+        foreach (array_keys($prerequisiteIds) as $index => $prerequisiteId) {
+            $placeholder = 'course_' . $index;
+            $placeholders[] = ':' . $placeholder;
+            $parameters[$placeholder] = $prerequisiteId;
+        }
+        $resultQuery = $pdo->prepare(
+            'SELECT course_id, result_status FROM student_course_results
+             WHERE student_user_id = :student_user_id
+               AND course_id IN (' . implode(', ', $placeholders) . ')
+             ORDER BY recorded_at DESC, result_id DESC'
+        );
+        $resultQuery->execute($parameters);
+        foreach ($resultQuery->fetchAll() as $row) {
+            $courseId = (string)$row['course_id'];
+            $latestResults[$courseId] ??= (string)$row['result_status'];
+        }
+    }
+
+    $checks = [];
+    foreach ($prerequisitesByCourse as $courseId => $prerequisiteCourseIds) {
+        $missing = array_values(array_filter(
+            $prerequisiteCourseIds,
+            static fn(string $prerequisiteId): bool => ($latestResults[$prerequisiteId] ?? null) !== 'passed'
+        ));
+        $checks[$courseId] = [
+            'eligible' => count($missing) === 0,
+            'missing_course_ids' => $missing,
+            'has_prerequisites' => count($prerequisiteCourseIds) > 0,
+            'rule' => 'course_catalog',
+        ];
+    }
+    return $checks;
+}
+
 function create_user_account(PDO $pdo, array $body, ?string $forcedRole = null): array
 {
     $name = trim((string)($body['full_name'] ?? ''));
@@ -867,9 +921,7 @@ try {
                     r.date_of_birth, r.program_id, r.year_level,
                     r.email, r.phone, r.application_details, r.request_status, r.created_at, r.reviewed_at,
                     r.processing_fee_receipt_required,
-                    p.program_code, p.program_name,
-                    (SELECT COUNT(*) FROM student_registration_request_files d
-                     WHERE d.request_id = r.request_id AND d.file_type = \'document\') AS document_count
+                    p.program_code, p.program_name
              FROM student_registration_requests r
              LEFT JOIN users u ON u.user_id = r.created_user_id
              LEFT JOIN programs p ON p.program_id = r.program_id
@@ -879,33 +931,47 @@ try {
             $request['application_details'] = json_decode((string)($request['application_details'] ?? '{}'), true) ?: [];
         }
         unset($request);
-        $documents = $pdo->prepare(
-            'SELECT file_id AS document_id, slot_number, original_filename, size_bytes
-             FROM student_registration_request_files
-             WHERE request_id = :request_id AND file_type = \'document\' ORDER BY slot_number'
-        );
+        $requestIds = array_map(static fn(array $request): int => (int)$request['request_id'], $requests);
+        $requestById = [];
         foreach ($requests as &$request) {
-            $documents->execute(['request_id' => $request['request_id']]);
-            $request['documents'] = $documents->fetchAll();
+            $request['documents'] = [];
+            $request['document_count'] = 0;
+            $request['photo'] = null;
+            $request['processing_fee_receipt'] = null;
+            $requestById[(int)$request['request_id']] = &$request;
         }
         unset($request);
-        $photos = $pdo->prepare(
-            'SELECT original_filename FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'photo\''
-        );
-        foreach ($requests as &$request) {
-            $photos->execute(['request_id' => $request['request_id']]);
-            $request['photo'] = $photos->fetch() ?: null;
+        if ($requestIds) {
+            $requestIdList = implode(',', $requestIds);
+            $files = $pdo->query(
+                'SELECT request_id, file_id, file_type, slot_number,
+                        original_filename, mime_type, size_bytes
+                 FROM student_registration_request_files
+                 WHERE request_id IN (' . $requestIdList . ')
+                 ORDER BY request_id, file_type, slot_number'
+            )->fetchAll();
+            foreach ($files as $file) {
+                $request = &$requestById[(int)$file['request_id']];
+                if ($file['file_type'] === 'document') {
+                    $request['documents'][] = [
+                        'document_id' => $file['file_id'],
+                        'slot_number' => $file['slot_number'],
+                        'original_filename' => $file['original_filename'],
+                        'size_bytes' => $file['size_bytes'],
+                    ];
+                    $request['document_count']++;
+                } elseif ($file['file_type'] === 'photo') {
+                    $request['photo'] = ['original_filename' => $file['original_filename']];
+                } elseif ($file['file_type'] === 'processing_fee_receipt') {
+                    $request['processing_fee_receipt'] = [
+                        'original_filename' => $file['original_filename'],
+                        'mime_type' => $file['mime_type'],
+                        'size_bytes' => $file['size_bytes'],
+                    ];
+                }
+                unset($request);
+            }
         }
-        unset($request);
-        $receipts = $pdo->prepare(
-            'SELECT original_filename, mime_type, size_bytes
-             FROM student_registration_request_files WHERE request_id = :request_id AND file_type = \'processing_fee_receipt\''
-        );
-        foreach ($requests as &$request) {
-            $receipts->execute(['request_id' => $request['request_id']]);
-            $request['processing_fee_receipt'] = $receipts->fetch() ?: null;
-        }
-        unset($request);
         $programs = $pdo->query(
             'SELECT program_id, program_code, program_name
              FROM programs WHERE is_active = 1 ORDER BY program_code'
@@ -1226,6 +1292,11 @@ try {
 
     if ($action === 'logout') {
         request_method('POST');
+        // require_user() releases the session lock for normal API work. Reopen
+        // it here so logout can clear and destroy the persisted session.
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $cookie = session_get_cookie_params();
@@ -2323,16 +2394,28 @@ try {
         $studentRecord = $pdo->prepare('SELECT program_id, year_level FROM users WHERE user_id = :student_user_id AND role = \'student\'');
         $studentRecord->execute(['student_user_id' => $user['user_id']]);
         $academicRecord = $studentRecord->fetch();
+        $failedQuery = $pdo->prepare(
+            'SELECT DISTINCT course_id FROM student_course_results
+             WHERE student_user_id = :student_user_id AND result_status = \'failed\''
+        );
+        $failedQuery->execute(['student_user_id' => $user['user_id']]);
+        $failedCourses = array_fill_keys(array_column($failedQuery->fetchAll(), 'course_id'), true);
+        $prerequisiteChecks = course_prerequisite_checks(
+            $pdo,
+            (int)$user['user_id'],
+            (string)$academicRecord['program_id']
+        );
         foreach ($catalog as &$course) {
             $isAdvanced = (int)$course['recommended_year'] > (int)$academicRecord['year_level'];
-            $failed = $pdo->prepare('SELECT EXISTS (SELECT 1 FROM student_course_results WHERE student_user_id = :student_user_id AND course_id = :course_id AND result_status = \'failed\')');
-            $failed->execute(['student_user_id' => $user['user_id'], 'course_id' => $course['course_id']]);
-            $isRetake = (bool)$failed->fetchColumn();
+            $isRetake = isset($failedCourses[$course['course_id']]);
             $course['is_retake'] = $isRetake;
             $course['eligibility'] = 'eligible';
             $course['eligibility_reason'] = $isAdvanced ? 'Checking listed prerequisites.' : ($isRetake ? 'Failed course retake.' : 'Normal program sequence.');
             if ($isAdvanced || $isRetake) {
-                $check = course_prerequisite_check($pdo, (int)$user['user_id'], (string)$academicRecord['program_id'], (string)$course['course_id']);
+                $check = $prerequisiteChecks[$course['course_id']] ?? [
+                    'eligible' => true,
+                    'has_prerequisites' => false,
+                ];
                 $course['eligibility'] = $check['eligible'] ? 'eligible' : 'blocked';
                 $course['eligibility_reason'] = !$check['eligible']
                     ? 'Pass each listed prerequisite first.'

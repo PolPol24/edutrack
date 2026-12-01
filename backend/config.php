@@ -162,6 +162,13 @@ function require_user(?string $role = null): array
         ]);
     }
 
+    // Persist the refreshed user/last-activity values and release PHP's session
+    // file lock before the endpoint performs slower database work. This lets
+    // parallel browser requests from the same signed-in user run concurrently.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     return $user;
 }
 

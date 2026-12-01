@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { CircleCheck, History, ShieldCheck } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import AttendanceAnalytics from "@/components/AttendanceAnalytics";
-import FaceEnrollmentCapture, { FaceCapture } from "@/components/FaceEnrollmentCapture";
+import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import { getStudentAttendance, revokeStudentFace, saveStudentFace, type AttendanceRecord, type FaceEnrollment } from "@/lib/student-attendance-service";
+
+const FaceEnrollmentCapture = dynamic(() => import("@/components/FaceEnrollmentCapture"), {
+  ssr: false,
+  loading: () => <div className="rounded-lg bg-slate-100 px-3 py-3 text-sm text-slate-500" aria-live="polite">Loading camera controls…</div>,
+});
 
 export default function StudentAttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);

@@ -1,9 +1,15 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Camera, Clock3, KeyRound, Wifi } from "lucide-react";
-import FaceEnrollmentCapture, { FaceCapture } from "@/components/FaceEnrollmentCapture";
+import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import { apiRequest } from "@/lib/api";
+
+const FaceEnrollmentCapture = dynamic(() => import("@/components/FaceEnrollmentCapture"), {
+  ssr: false,
+  loading: () => <div className="rounded-lg bg-slate-100 px-3 py-3 text-sm text-slate-500" aria-live="polite">Loading camera controls…</div>,
+});
 
 type Pairing = { kiosk_id: number; secret: string };
 type KioskState = {
