@@ -184,6 +184,11 @@ function handle_api_error(Throwable $error): never
 {
     error_log($error->__toString());
 
+    if (class_exists('CompreFaceFaceQualityException', false)
+        && $error instanceof CompreFaceFaceQualityException) {
+        send_json(422, ['error' => $error->getMessage()]);
+    }
+
     if ($error instanceof RuntimeException
         && str_starts_with($error->getMessage(), 'Configure a local CompreFace URL and service API key')) {
         send_json(503, ['error' => 'Face enrollment is not configured. Start the local CompreFace service and add its Recognition service API key to XAMPP local_config.php.']);

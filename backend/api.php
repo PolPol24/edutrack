@@ -384,6 +384,22 @@ function compreface_configuration(): array
     return [rtrim($url, '/'), $apiKey];
 }
 
+final class CompreFaceHttpException extends RuntimeException
+{
+    public function __construct(public readonly int $status)
+    {
+        parent::__construct('The local CompreFace request failed (HTTP ' . $status . ').');
+    }
+}
+
+final class CompreFaceFaceQualityException extends RuntimeException
+{
+    public function __construct()
+    {
+        parent::__construct('CompreFace could not detect a face in at least three captured images. Retake the face images with your face centered, eyes open, and good lighting.');
+    }
+}
+
 function compreface_http(string $method, string $path, ?array $form = null): array
 {
     [$baseUrl, $apiKey] = compreface_configuration();
@@ -413,7 +429,7 @@ function compreface_http(string $method, string $path, ?array $form = null): arr
     }
     $payload = json_decode($response, true);
     if ($status < 200 || $status >= 300 || !is_array($payload)) {
-        throw new RuntimeException('The local CompreFace request failed (HTTP ' . $status . ').');
+        throw new CompreFaceHttpException($status);
     }
     return $payload;
 }
@@ -557,6 +573,7 @@ function compreface_new_subject(string $type, int $id): string
 function compreface_add_images(string $subject, array $images): void
 {
     $temporaryFiles = [];
+    $acceptedImages = 0;
     try {
         foreach ($images as $image) {
             $temporaryPath = tempnam(sys_get_temp_dir(), 'edutrack-face-');
@@ -569,7 +586,17 @@ function compreface_add_images(string $subject, array $images): void
             $temporaryFiles[] = $temporaryPath;
             $file = new CURLFile($temporaryPath, $image['mime'], 'face.jpg');
             $path = '/faces?' . http_build_query(['subject' => $subject, 'det_prob_threshold' => '0.8']);
-            compreface_http('POST', $path, ['file' => $file]);
+            try {
+                compreface_http('POST', $path, ['file' => $file]);
+                $acceptedImages++;
+            } catch (CompreFaceHttpException $error) {
+                if ($error->status !== 400) {
+                    throw $error;
+                }
+            }
+        }
+        if ($acceptedImages < 3) {
+            throw new CompreFaceFaceQualityException();
         }
     } finally {
         foreach ($temporaryFiles as $temporaryPath) {

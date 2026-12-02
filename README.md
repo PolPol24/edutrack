@@ -8,7 +8,9 @@ XAMPP provides Apache, PHP, MySQL, and phpMyAdmin for local development.
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
 2. Open `http://localhost/phpmyadmin`, select **Import**, and import
    [`database/edutrack_db.sql`](./database/edutrack_db.sql). This creates the
-   `edutrack_db` database, schema, and starter catalog.
+   `edutrack_db` database, schema, and system defaults. Load the AY 2026–2027
+   first-semester courses and schedules after the academic-year migrations and
+   after configuring the XAMPP API `local_config.php`, using the importer below.
    For an existing database, back it up first and apply any outstanding
    migrations from the current schema in date order. This includes
    [`database/migrations/20261021_student_registration_approval.sql`](./database/migrations/20261021_student_registration_approval.sql)
@@ -79,6 +81,21 @@ XAMPP provides Apache, PHP, MySQL, and phpMyAdmin for local development.
    after the earlier roster migrations. The API now reads section assignments
    from `student_section_assignments`, and new student applications do not need
    a preloaded campus roster.
+   For a fresh database, run the schedule importer from the repository root
+   after the academic years, terms, programs, and departments are present. It
+   loads the committed course catalog, curriculum, instructors, sections, rooms,
+   and class times. The importer stops if its target tables are nonempty.
+   ```powershell
+   & 'C:\xampp\php\php.exe' database/import_ay2026_2027_first_semester.php `
+     'C:\xampp\htdocs\edutrack-api\config.php' `
+     'database/schedules/ay2026-2027-1st-semester.tsv'
+   ```
+   Then apply
+   [`database/migrations/20261201_ched_course_descriptions_and_instructors.sql`](./database/migrations/20261201_ched_course_descriptions_and_instructors.sql)
+   to fill blank course descriptions with generated CHED-aligned summaries and assign any unassigned offerings using
+   the active faculty roster. The general-education offerings use roster names
+   as demo assignments because the roster has no dedicated general-education
+   faculty; review those assignments before official publication.
    These migrations do not reset existing
    records. The consolidated schema stores login credentials and student/employee
    attributes directly in `users`. Instructor names on course offerings remain
