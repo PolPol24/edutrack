@@ -1,5 +1,0 @@
-Options -Indexes
-
-<FilesMatch "^(config|local_config|setup_demo|face_recognition|section_enrollment)\.php$">
-    Require all denied
-</FilesMatch>
