@@ -126,7 +126,7 @@ export default function FaceEnrollmentCapture({ onCapture, buttonLabel = "Start 
               blink_confirmed: true,
             });
             setCaptured(true);
-            setStatus("Face images captured for the local CompreFace service.");
+            setStatus("Face images captured for the local face recognition service.");
             await stop();
             break;
           }

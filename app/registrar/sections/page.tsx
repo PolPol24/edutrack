@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { BookOpen, CheckCircle2, ChevronDown, Layers3, LoaderCircle, Users } from "lucide-react";
 import ActionConfirmation from "@/components/ActionConfirmation";
 import Sidebar from "@/components/Sidebar";
 import { apiRequest } from "@/lib/api";
+import SectionEnrollment from "./SectionEnrollment";
 
 type Program = { program_id: string; program_code: string; program_name: string };
 type Term = { term_id: number; term_name: string; term_status: "active" | "upcoming"; year_label: string };
@@ -148,6 +150,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
+  const [rosterRevision, setRosterRevision] = useState(0);
 
   const load = useCallback(async (selectedProgram = programId, selectedTerm = termId) => {
     const data = await apiRequest<SectionsData>("registrar_sections", {}, selectedProgram && selectedTerm ? { program_id: selectedProgram, term_id: selectedTerm } : {});
@@ -182,11 +185,10 @@ export default function Page() {
       .then((data) => { if (active) { setRoster(data.roster); setOfferings(data.offerings); setInstructorNames(instructorNameMap(data.offerings)); } })
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load program sections."); });
     return () => { active = false; };
-  }, [programId, termId]);
+  }, [programId, termId, rosterRevision]);
 
   const program = programs.find((item) => item.program_id === programId);
   const term = terms.find((item) => String(item.term_id) === termId);
-  const rosterBySection = useMemo(() => Object.fromEntries(letters.map((letter) => [letter, roster.filter((student) => student.section_code === letter)])) as Record<typeof letters[number], RosterStudent[]>, [roster]);
   const sectionCountsByYear = useMemo(() => {
     const counts: Record<number, Record<SectionLetter, number>> = {};
     for (const student of roster) {
@@ -196,6 +198,9 @@ export default function Page() {
     }
     return counts;
   }, [roster]);
+  const enrollmentChoices = [1, 2, 3, 4].flatMap((yearLevel) => letters
+    .filter((section) => (sectionCountsByYear[yearLevel]?.[section] ?? 0) > 0)
+    .map((section) => ({ yearLevel, section })));
   const unassignedStudents = useMemo(() => roster.filter((student) => student.section_code === null), [roster]);
   const curriculum = useMemo(() => {
     const unique = new Map<string, SectionOffering>();
@@ -265,8 +270,8 @@ export default function Page() {
     } finally { setSavingStudent(null); }
   }
 
-  return <div className="flex min-h-screen bg-[#f8fafc]"><Sidebar role="registrar"/><ActionConfirmation open={confirmPrepare} title={ready ? "Refresh these sections?" : "Form these sections?"} description={`${ready ? "This will refresh" : "This will create"} sections A, B, and C for ${program?.program_code ?? "the selected program"} in ${term?.term_name === "1st semester" ? "1st Semester" : "2nd Semester"}. It will assign students to sections, create or update course offerings and course numbers, and enroll active students in all required courses for this semester.`} confirmLabel={ready ? "Refresh sections" : "Form sections"} busy={preparing} error={formError} onCancel={() => { setConfirmPrepare(false); setFormError(""); setExpandedSections(new Set()); }} onConfirm={prepare}/><main className="min-w-0 flex-1 p-5 pb-24 sm:p-8 lg:ml-64 lg:pb-8"><div className="mx-auto max-w-6xl">
-    <div className="mb-7"><p className="text-sm font-medium text-amber-700">Registrar academic setup</p><h1 className="mt-1 text-2xl font-bold">Program sections and course assignments</h1><p className="mt-1 max-w-3xl text-sm text-slate-500">Choose a program and semester, then prepare course sections and batch enrollments. Students are grouped A/B/C by program and year; each year-level section holds up to 10 students. Review assignments below and make individual corrections when needed.</p></div>
+  return <div className="flex min-h-screen bg-[#f8fafc]"><Sidebar role="registrar"/><ActionConfirmation open={confirmPrepare} title={ready ? "Refresh these sections?" : "Form these sections?"} description={`${ready ? "This will refresh" : "This will create"} sections A, B, and C for ${program?.program_code ?? "the selected program"} in ${term?.term_name === "1st semester" ? "1st Semester" : "2nd Semester"}. It will create missing course offerings and course numbers.`} confirmLabel={ready ? "Refresh sections" : "Form sections"} busy={preparing} error={formError} onCancel={() => { setConfirmPrepare(false); setFormError(""); setExpandedSections(new Set()); }} onConfirm={prepare}/><main className="min-w-0 flex-1 p-5 pb-24 sm:p-8 lg:ml-64 lg:pb-8"><div className="mx-auto max-w-6xl">
+    <div className="mb-7"><p className="text-sm font-medium text-amber-700">Registrar academic setup</p><h1 className="mt-1 text-2xl font-bold">Program sections and course assignments</h1><p className="mt-1 max-w-3xl text-sm text-slate-500">Prepare the course sections for the semester, then place students in their sections. Use Enrollments when you are ready to register a student.</p></div>
     {message && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}{error && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
       <section className="rounded-2xl border bg-white p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -279,7 +284,7 @@ export default function Page() {
               value={programId}
               options={programs.map((item) => ({ value: item.program_id, label: `${item.program_code} · ${item.program_name}` }))}
               disabled={loading || programs.length === 0}
-              onChange={(value) => { setProgramId(value); setMessage(""); setError(""); setFormError(""); setExpandedSections(new Set()); }}
+              onChange={(value) => { setProgramId(value); setRoster([]); setOfferings([]); setMessage(""); setError(""); setFormError(""); setExpandedSections(new Set()); }}
             />
           </div>
           <div className="text-sm font-medium text-slate-700">
@@ -289,9 +294,9 @@ export default function Page() {
               label="Semester"
               placeholder={terms.length ? "Select a semester" : "No semesters available"}
               value={termId}
-              options={terms.map((item) => ({ value: String(item.term_id), label: item.term_name === "1st semester" ? "1st Semester" : "2nd Semester" }))}
+              options={terms.map((item) => ({ value: String(item.term_id), label: `${item.year_label} · ${item.term_name === "1st semester" ? "1st Semester" : "2nd Semester"}` }))}
               disabled={loading || terms.length === 0}
-              onChange={(value) => { setTermId(value); setMessage(""); setError(""); setFormError(""); setExpandedSections(new Set()); }}
+              onChange={(value) => { setTermId(value); setRoster([]); setOfferings([]); setMessage(""); setError(""); setFormError(""); setExpandedSections(new Set()); }}
             />
           </div>
         </div>
@@ -306,15 +311,17 @@ export default function Page() {
           </button>
         </div>
         {formError && !confirmPrepare && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{formError}</p>}
+        <Link href="/registrar/enroll-student" className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">Enroll an individual student</Link>
       </section>
 
     <section className="mt-5 overflow-hidden rounded-2xl border bg-white">
       <div className="border-b p-5"><h2 className="font-semibold">2. Assign students to sections</h2><p className="mt-1 text-sm text-slate-500">Section capacity is 10 students per year and section. Use the dropdown on each row; full sections are disabled.</p></div>
-      <div className="grid gap-3 border-b bg-slate-50 p-4 sm:grid-cols-3">{letters.slice(0,3).map((letter)=><div key={letter} className="rounded-lg border bg-white px-3 py-2"><p className="text-xs font-medium text-slate-500">Section {letter} · students by year</p><p className="mt-1 text-sm font-semibold">{[1,2,3,4].map((year)=>`Y${year} ${sectionCountsByYear[year]?.[letter]??0}/10`).join(" · ")}</p></div>)}</div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-white text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-medium">Student</th><th className="px-5 py-3 font-medium">Year</th><th className="px-5 py-3 font-medium">Current section</th><th className="px-5 py-3 font-medium">Assign section</th></tr></thead><tbody>{roster.map((student)=><tr key={student.user_id} className="border-t"><td className="px-5 py-3"><p className="font-medium">{student.first_name} {student.last_name}{student.name_suffix ? ` ${student.name_suffix}` : ''}</p><p className="text-xs text-slate-500">{student.student_number} · {student.student_email}</p></td><td className="px-5 py-3">Year {student.year_level}</td><td className="px-5 py-3">{student.section_code ? `Section ${student.section_code}` : <span className="text-amber-700">Unassigned</span>}</td><td className="px-5 py-3"><select aria-label={`Assign ${student.first_name} ${student.last_name} to a section`} value={student.section_code ?? ''} disabled={!termId || savingStudent!==null} onChange={(event)=>{if(letters.slice(0,3).includes(event.target.value as SectionLetter))void assignStudentSection(student,event.target.value as SectionLetter)}} className="rounded-lg border bg-white px-3 py-2 text-sm disabled:bg-slate-100"><option value="" disabled>Choose section</option>{letters.slice(0,3).map((letter)=>{const count=sectionCountsByYear[student.year_level]?.[letter]??0;return <option key={letter} value={letter} disabled={count>=10&&student.section_code!==letter}>Section {letter} · {count}/10{count>=10&&student.section_code!==letter?' (full)':''}</option>})}</select></td></tr>)}{!loading&&roster.length===0&&<tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-slate-500">No active student records in this program yet. Add a student record first.</td></tr>}</tbody></table></div>
+      <div className="grid gap-3 border-b bg-slate-50 p-4 sm:grid-cols-3 lg:grid-cols-5">{letters.map((letter)=><div key={letter} className="rounded-lg border bg-white px-3 py-2"><p className="text-xs font-medium text-slate-500">Section {letter} · students by year</p><p className="mt-1 text-sm font-semibold">{[1,2,3,4].map((year)=>`Y${year} ${sectionCountsByYear[year]?.[letter]??0}/10`).join(" · ")}</p></div>)}</div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-white text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-medium">Student</th><th className="px-5 py-3 font-medium">Year</th><th className="px-5 py-3 font-medium">Current section</th><th className="px-5 py-3 font-medium">Assign section</th></tr></thead><tbody>{roster.map((student)=><tr key={student.user_id} className="border-t"><td className="px-5 py-3"><p className="font-medium">{student.first_name} {student.last_name}{student.name_suffix ? ` ${student.name_suffix}` : ''}</p><p className="text-xs text-slate-500">{student.student_number} · {student.student_email}</p></td><td className="px-5 py-3">Year {student.year_level}</td><td className="px-5 py-3">{student.section_code ? `Section ${student.section_code}` : <span className="text-amber-700">Unassigned</span>}</td><td className="px-5 py-3"><select aria-label={`Assign ${student.first_name} ${student.last_name} to a section`} value={student.section_code ?? ''} disabled={!termId || savingStudent!==null} onChange={(event)=>{if(letters.includes(event.target.value as SectionLetter))void assignStudentSection(student,event.target.value as SectionLetter)}} className="rounded-lg border bg-white px-3 py-2 text-sm disabled:bg-slate-100"><option value="" disabled>Choose section</option>{letters.filter((letter)=>letter===student.section_code||offerings.some((offering)=>offering.section_letter===letter&&Number(offering.recommended_year)===Number(student.year_level)&&offering.offering_status==="open")).map((letter)=>{const count=sectionCountsByYear[student.year_level]?.[letter]??0;return <option key={letter} value={letter} disabled={count>=10&&student.section_code!==letter}>Section {letter} · {count}/10{count>=10&&student.section_code!==letter?' (full)':''}</option>})}</select></td></tr>)}{!loading&&roster.length===0&&<tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-slate-500">No active student records in this program yet. Add a student record first.</td></tr>}</tbody></table></div>
     </section>    <section className="mt-5 overflow-hidden rounded-2xl border bg-white"><div className="flex items-center gap-3 border-b p-5"><div className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><BookOpen size={18}/></div><div><h2 className="font-semibold">Course numbers and instructor references</h2><p className="mt-1 text-sm text-slate-500">Keep an instructor name with each course section for reference only. Instructor references do not have accounts or portal access.</p></div></div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-medium">Subject</th><th className="px-5 py-3 font-medium">Section</th><th className="px-5 py-3 font-medium">Course number</th><th className="px-5 py-3 font-medium">Roster</th><th className="px-5 py-3 font-medium">Instructor reference</th></tr></thead><tbody>{orderedOfferings.map((item)=><tr key={`${item.course_id}-${item.section_letter}`} className="border-t"><td className="px-5 py-3.5"><p className="font-semibold">{item.course_code} · {item.course_title}</p><p className="text-xs text-slate-500">Year {item.recommended_year} · {Number(item.units)} units</p></td><td className="px-5 py-3.5">Section {item.section_letter}</td><td className="px-5 py-3.5"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-700">{item.course_number || "Not generated"}</span></td><td className="px-5 py-3.5">{rosterBySection[item.section_letter].filter((student)=>Number(student.year_level) === Number(item.recommended_year)).length}</td><td className="px-5 py-3.5"><input aria-label={`Instructor reference for ${item.course_code}, section ${item.section_letter}`} disabled={!item.offering_id || savingOffering === item.offering_id} value={item.offering_id !== null ? (instructorNames[item.offering_id] ?? "") : (item.instructor_name ?? "")} onChange={(event)=>{ const offeringId = item.offering_id; if (offeringId !== null) setInstructorNames((current)=>({ ...current, [offeringId]: event.target.value })); }} onBlur={()=>{ if (item.offering_id !== null && (instructorNames[item.offering_id] ?? "") !== (item.instructor_name ?? "")) void assignInstructor(item, instructorNames[item.offering_id] ?? ""); }} placeholder="Name for reference" maxLength={160} className="w-full max-w-xs rounded-lg border bg-white px-3 py-2"/></td></tr>)}{!loading && offerings.length===0&&<tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">No curriculum is configured for this program and semester.</td></tr>}{loading&&<tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">Loading program sections…</td></tr>}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-medium">Subject</th><th className="px-5 py-3 font-medium">Section</th><th className="px-5 py-3 font-medium">Course number</th><th className="px-5 py-3 font-medium">Enrolled</th><th className="px-5 py-3 font-medium">Instructor reference</th></tr></thead><tbody>{orderedOfferings.map((item)=><tr key={`${item.course_id}-${item.section_letter}`} className="border-t"><td className="px-5 py-3.5"><p className="font-semibold">{item.course_code} · {item.course_title}</p><p className="text-xs text-slate-500">Year {item.recommended_year} · {Number(item.units)} units</p></td><td className="px-5 py-3.5">Section {item.section_letter}</td><td className="px-5 py-3.5"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-700">{item.course_number || "Not generated"}</span></td><td className="px-5 py-3.5">{Number(item.enrolled_count)}</td><td className="px-5 py-3.5"><input aria-label={`Instructor reference for ${item.course_code}, section ${item.section_letter}`} disabled={!item.offering_id || savingOffering === item.offering_id} value={item.offering_id !== null ? (instructorNames[item.offering_id] ?? "") : (item.instructor_name ?? "")} onChange={(event)=>{ const offeringId = item.offering_id; if (offeringId !== null) setInstructorNames((current)=>({ ...current, [offeringId]: event.target.value })); }} onBlur={()=>{ if (item.offering_id !== null && (instructorNames[item.offering_id] ?? "") !== (item.instructor_name ?? "")) void assignInstructor(item, instructorNames[item.offering_id] ?? ""); }} placeholder="Name for reference" maxLength={160} className="w-full max-w-xs rounded-lg border bg-white px-3 py-2"/></td></tr>)}{!loading && offerings.length===0&&<tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">No curriculum is configured for this program and semester.</td></tr>}{loading&&<tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">Loading program sections…</td></tr>}</tbody></table></div>
       <p className="flex items-center gap-2 border-t px-5 py-3 text-xs text-slate-500"><CheckCircle2 size={14} className="text-emerald-600"/>{ready ? `${offerings.length} course sections have unique course numbers.` : "Form sections to generate course numbers and assign instructor references."}</p>
     </section>
+    {programId && termId && <SectionEnrollment key={programId + "-" + termId} programId={programId} termId={termId} choices={enrollmentChoices} onSaved={() => setRosterRevision((revision) => revision + 1)} />}
   </div></main></div>;
 }

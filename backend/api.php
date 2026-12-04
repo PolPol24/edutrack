@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/face_recognition.php';
+require_once __DIR__ . '/section_enrollment.php';
 
 function course_number_year_prefix(string $yearLabel): string
 {
@@ -28,6 +30,32 @@ function next_course_number_sequence(PDO $pdo, int $termId): int
          FROM course_offerings WHERE term_id = :term_id'
     );
     $statement->execute(['term_id' => $termId]);
+    return (int)$statement->fetchColumn();
+}
+
+function student_has_enrollment_documents(PDO $pdo, int $studentUserId): bool
+{
+    $statement = $pdo->prepare(
+        'SELECT EXISTS (
+           SELECT 1 FROM student_document_registration_requests
+           WHERE student_user_id = :student_user_id
+         ) OR EXISTS (
+           SELECT 1 FROM student_registration_requests r
+           JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
+           WHERE r.created_user_id = :created_user_id
+         )'
+    );
+    $statement->execute(['student_user_id' => $studentUserId, 'created_user_id' => $studentUserId]);
+    return (bool)$statement->fetchColumn();
+}
+
+function reserved_enrollment_seats(PDO $pdo, int $offeringId): int
+{
+    $statement = $pdo->prepare(
+        'SELECT COUNT(*) FROM enrollments
+         WHERE offering_id = :offering_id AND enrollment_status IN (\'pending\', \'approved\')'
+    );
+    $statement->execute(['offering_id' => $offeringId]);
     return (int)$statement->fetchColumn();
 }
 
@@ -366,80 +394,12 @@ function finalize_expired_attendance(PDO $pdo): void
     $pdo->commit();
 }
 
-function compreface_configuration(): array
-{
-    global $localConfig;
-    $url = trim((string)($localConfig['compreface_url'] ?? ''));
-    $apiKey = trim((string)($localConfig['compreface_api_key'] ?? ''));
-    $parts = parse_url($url);
-    if (!$parts || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)
-        || !in_array(strtolower((string)($parts['host'] ?? '')), ['localhost', '127.0.0.1', '::1'], true)
-        || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
-        || $apiKey === '' || str_contains($apiKey, 'replace-with')) {
-        throw new RuntimeException('Configure a local CompreFace URL and service API key in backend/local_config.php.');
-    }
-    if (!extension_loaded('curl')) {
-        throw new RuntimeException('Enable the PHP cURL extension to connect to local CompreFace.');
-    }
-    return [rtrim($url, '/'), $apiKey];
-}
-
-final class CompreFaceHttpException extends RuntimeException
-{
-    public function __construct(public readonly int $status)
-    {
-        parent::__construct('The local CompreFace request failed (HTTP ' . $status . ').');
-    }
-}
-
-final class CompreFaceFaceQualityException extends RuntimeException
-{
-    public function __construct()
-    {
-        parent::__construct('CompreFace could not detect a face in at least three captured images. Retake the face images with your face centered, eyes open, and good lighting.');
-    }
-}
-
-function compreface_http(string $method, string $path, ?array $form = null): array
-{
-    [$baseUrl, $apiKey] = compreface_configuration();
-    $curl = curl_init($baseUrl . '/api/v1/recognition' . $path);
-    if ($curl === false) {
-        throw new RuntimeException('Unable to initialize the CompreFace request.');
-    }
-    curl_setopt_array($curl, [
-        CURLOPT_CUSTOMREQUEST => $method,
-        CURLOPT_HTTPHEADER => ['x-api-key: ' . $apiKey, 'Accept: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => 60,
-    ]);
-    if ($form !== null) {
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $form);
-    }
-    $response = curl_exec($curl);
-    $curlError = curl_error($curl);
-    $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-    curl_close($curl);
-    if (!is_string($response)) {
-        throw new RuntimeException('The local CompreFace service could not be reached: ' . $curlError);
-    }
-    if ($status === 404 && $method === 'DELETE') {
-        return [];
-    }
-    $payload = json_decode($response, true);
-    if ($status < 200 || $status >= 300 || !is_array($payload)) {
-        throw new CompreFaceHttpException($status);
-    }
-    return $payload;
-}
-
-function compreface_images(array $body, bool $requireConsent = true): array
+function face_capture_images(array $body, bool $requireConsent = true): array
 {
     $images = $body['face_images'] ?? null;
     if (($requireConsent && ($body['face_consent'] ?? false) !== true)
         || !is_array($images) || count($images) < 3 || count($images) > 5) {
-        send_json(422, ['error' => 'Capture at least three face images and confirm that they will be processed and stored by the local CompreFace service.']);
+        send_json(422, ['error' => 'Capture at least three face images and confirm that they will be processed and stored by the local face recognition service.']);
     }
     $decoded = [];
     foreach ($images as $image) {
@@ -562,88 +522,12 @@ function registration_processing_fee_receipt_upload(): array
     ];
 }
 
-function compreface_new_subject(string $type, int $id): string
+function new_face_subject(string $type, int $id): string
 {
     if (!in_array($type, ['student', 'registration'], true)) {
-        throw new InvalidArgumentException('Unsupported CompreFace subject type.');
+        throw new InvalidArgumentException('Unsupported face enrollment subject type.');
     }
     return 'edutrack-' . $type . '-' . $id . '-' . bin2hex(random_bytes(6));
-}
-
-function compreface_add_images(string $subject, array $images): void
-{
-    $temporaryFiles = [];
-    $acceptedImages = 0;
-    try {
-        foreach ($images as $image) {
-            $temporaryPath = tempnam(sys_get_temp_dir(), 'edutrack-face-');
-            if ($temporaryPath === false || file_put_contents($temporaryPath, $image['bytes'], LOCK_EX) !== strlen($image['bytes'])) {
-                if (is_string($temporaryPath) && is_file($temporaryPath)) {
-                    unlink($temporaryPath);
-                }
-                throw new RuntimeException('Unable to prepare a face image for local CompreFace.');
-            }
-            $temporaryFiles[] = $temporaryPath;
-            $file = new CURLFile($temporaryPath, $image['mime'], 'face.jpg');
-            $path = '/faces?' . http_build_query(['subject' => $subject, 'det_prob_threshold' => '0.8']);
-            try {
-                compreface_http('POST', $path, ['file' => $file]);
-                $acceptedImages++;
-            } catch (CompreFaceHttpException $error) {
-                if ($error->status !== 400) {
-                    throw $error;
-                }
-            }
-        }
-        if ($acceptedImages < 3) {
-            throw new CompreFaceFaceQualityException();
-        }
-    } finally {
-        foreach ($temporaryFiles as $temporaryPath) {
-            if (is_file($temporaryPath) && !unlink($temporaryPath)) {
-                error_log('Unable to remove temporary CompreFace image: ' . $temporaryPath);
-            }
-        }
-    }
-}
-
-function compreface_delete_subject(string $subject): void
-{
-    compreface_http('DELETE', '/subjects/' . rawurlencode($subject));
-}
-
-function compreface_register_images(string $subject, array $images): void
-{
-    try {
-        compreface_add_images($subject, $images);
-    } catch (Throwable $error) {
-        try {
-            compreface_delete_subject($subject);
-        } catch (Throwable $cleanupError) {
-            error_log('Unable to clean up incomplete CompreFace enrollment: ' . $cleanupError->getMessage());
-        }
-        throw $error;
-    }
-}
-
-function compreface_recognize_image(array $image): array
-{
-    $temporaryPath = tempnam(sys_get_temp_dir(), 'edutrack-face-');
-    if ($temporaryPath === false || file_put_contents($temporaryPath, $image['bytes'], LOCK_EX) !== strlen($image['bytes'])) {
-        if (is_string($temporaryPath) && is_file($temporaryPath)) {
-            unlink($temporaryPath);
-        }
-        throw new RuntimeException('Unable to prepare a face image for local CompreFace.');
-    }
-    try {
-        $file = new CURLFile($temporaryPath, $image['mime'], 'check-in.jpg');
-        $payload = compreface_http('POST', '/recognize?limit=0&prediction_count=5&det_prob_threshold=0.8', ['file' => $file]);
-        return is_array($payload['result'] ?? null) ? $payload['result'] : [];
-    } finally {
-        if (is_file($temporaryPath) && !unlink($temporaryPath)) {
-            error_log('Unable to remove temporary CompreFace check-in image: ' . $temporaryPath);
-        }
-    }
 }
 
 try {
@@ -726,7 +610,7 @@ try {
             $email = strtolower(trim((string)($body['email'] ?? '')));
             $phone = trim((string)($body['phone'] ?? ''));
             $rawApplicationDetails = $body['application_details'] ?? null;
-            $faceImages = compreface_images($body);
+            $faceImages = face_capture_images($body);
             $birthDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dateOfBirth);
             $birthDateErrors = DateTimeImmutable::getLastErrors();
 
@@ -921,16 +805,16 @@ try {
                 'mime_type' => $processingFeeReceiptUpload['mime_type'],
                 'size_bytes' => $processingFeeReceiptUpload['size_bytes'],
             ]);
-            $subject = compreface_new_subject('registration', $requestId);
-            compreface_register_images($subject, $faceImages);
+            $subject = new_face_subject('registration', $requestId);
+            face_recognition_provider()->enroll($subject, $faceImages);
             try {
                 $saveFace = $pdo->prepare('INSERT INTO pending_compreface_student_faces (request_id, compreface_subject, consent_at) VALUES (:request_id, :subject, NOW())');
                 $saveFace->execute(['request_id' => $requestId, 'subject' => $subject]);
             } catch (Throwable $error) {
                 try {
-                    compreface_delete_subject($subject);
+                    face_recognition_provider()->remove($subject);
                 } catch (Throwable $cleanupError) {
-                    error_log('Unable to clean up pending CompreFace enrollment after registration failed: ' . $cleanupError->getMessage());
+                    error_log('Unable to clean up pending face enrollment after registration failed: ' . $cleanupError->getMessage());
                 }
                 throw $error;
             }
@@ -1135,7 +1019,7 @@ try {
                 $pendingFace->execute(['request_id' => $requestId]);
                 $faceSubject = $pendingFace->fetchColumn();
                 if (is_string($faceSubject) && $faceSubject !== '') {
-                    compreface_delete_subject($faceSubject);
+                    face_recognition_provider()->remove($faceSubject);
                 }
                 $deleteFace = $pdo->prepare('DELETE FROM pending_compreface_student_faces WHERE request_id = :request_id');
                 $deleteFace->execute(['request_id' => $requestId]);
@@ -1927,7 +1811,7 @@ try {
             if (!$userId || $programId === '' || !$yearLevel || $yearLevel < 1 || $yearLevel > 4) {
                 send_json(422, ['error' => 'Choose an existing student account, program, and year level.']);
             }
-            $faceImages = compreface_images($body);
+            $faceImages = face_capture_images($body);
             if (($body['face_consent'] ?? false) !== true) {
                 send_json(422, ['error' => 'Confirm the student face data notice before adding this record.']);
             }
@@ -1952,15 +1836,15 @@ try {
             $studentNumber = next_student_number($pdo);
             $update = $pdo->prepare('UPDATE users SET student_number = :student_number, program_id = :program_id, year_level = :year_level, student_status = \'active\', is_irregular = :is_irregular, account_status = \'active\' WHERE user_id = :user_id');
             $update->execute(['student_number' => $studentNumber, 'program_id' => $programId, 'year_level' => $yearLevel, 'is_irregular' => !empty($body['is_irregular']) ? 1 : 0, 'user_id' => $userId]);
-            $subject = compreface_new_subject('student', $userId);
+            $subject = new_face_subject('student', $userId);
             try {
-                compreface_register_images($subject, $faceImages);
+                face_recognition_provider()->enroll($subject, $faceImages);
                 $face = $pdo->prepare('INSERT INTO compreface_student_faces (student_user_id, compreface_subject, template_status, consent_at) VALUES (:student_user_id, :subject, \'active\', NOW())');
                 $face->execute(['student_user_id' => $userId, 'subject' => $subject]);
                 $pdo->commit();
             } catch (Throwable $error) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
-                try { compreface_delete_subject($subject); } catch (Throwable $cleanupError) { error_log('Unable to clean up CompreFace enrollment after student record creation failed: ' . $cleanupError->getMessage()); }
+                try { face_recognition_provider()->remove($subject); } catch (Throwable $cleanupError) { error_log('Unable to clean up face enrollment after student record creation failed: ' . $cleanupError->getMessage()); }
                 throw $error;
             }
             send_json(201, ['message' => 'Student record added and linked to the existing account.', 'user' => ['user_id' => (int)$userId, 'full_name' => $account['full_name'], 'email' => $account['email'], 'student_number' => $studentNumber]]);
@@ -2531,6 +2415,57 @@ try {
         if ($method === 'POST') {
             $body = request_body();
             $task = (string)($body['task'] ?? '');
+            if (in_array($task, ['preview_enrollment', 'enroll_section'], true)) {
+                $programId = trim((string)($body['program_id'] ?? ''));
+                $termId = filter_var($body['term_id'] ?? null, FILTER_VALIDATE_INT);
+                $yearLevel = filter_var($body['year_level'] ?? null, FILTER_VALIDATE_INT);
+                $section = (string)($body['section_code'] ?? '');
+                if ($programId === '' || !$termId || $yearLevel < 1 || $yearLevel > 4 || !in_array($section, ['A', 'B', 'C', 'D', 'E'], true)) {
+                    send_json(422, ['error' => 'Select a program, semester, year level, and section.']);
+                }
+
+                $pdo->beginTransaction();
+                $termQuery = $pdo->prepare(
+                    'SELECT t.term_id, t.term_name, p.program_code
+                     FROM academic_terms t JOIN programs p ON p.program_id = :program_id AND p.is_active = 1
+                     WHERE t.term_id = :term_id AND t.term_status IN (\'active\', \'upcoming\')
+                       AND t.term_name IN (\'1st semester\', \'2nd semester\') FOR UPDATE'
+                );
+                $termQuery->execute(['term_id' => $termId, 'program_id' => $programId]);
+                $term = $termQuery->fetch();
+                if (!$term) {
+                    $pdo->rollBack();
+                    send_json(404, ['error' => 'The selected program or semester is no longer available.']);
+                }
+                $rows = section_enrollment_plan($pdo, $term, $programId, $yearLevel, $section);
+                $ready = array_filter($rows, static fn(array $row): bool => $row['skip_reason'] === null);
+                $token = hash('sha256', json_encode([$programId, $termId, $yearLevel, $section, $rows], JSON_THROW_ON_ERROR));
+                if ($task === 'preview_enrollment') {
+                    $pdo->commit();
+                    send_json(200, ['rows' => $rows, 'preview_token' => $token, 'ready_count' => count($ready)]);
+                }
+                if ($token !== ($body['preview_token'] ?? '') || !$ready) {
+                    $pdo->rollBack();
+                    send_json(409, ['error' => 'Review a fresh enrollment preview before confirming.']);
+                }
+
+                $insert = $pdo->prepare(
+                    'INSERT INTO enrollments (request_code, student_user_id, offering_id, enrollment_status,
+                      reviewed_by_user_id, reviewed_at, decision_note)
+                     VALUES (:request_code, :student_id, :offering_id, \'approved\', :reviewer_id, NOW(), :note)'
+                );
+                foreach ($ready as $row) {
+                    $insert->execute([
+                        'request_code' => 'REG-' . date('ymdHis') . '-' . strtoupper(bin2hex(random_bytes(3))),
+                        'student_id' => $row['student_user_id'],
+                        'offering_id' => $row['offering_id'],
+                        'reviewer_id' => $registrar['user_id'],
+                        'note' => 'Section enrollment for ' . $term['program_code'] . '-' . $yearLevel . '-' . $section . '.',
+                    ]);
+                }
+                $pdo->commit();
+                send_json(200, ['message' => sprintf('%d subject enrollments added for Year %d, Section %s.', count($ready), $yearLevel, $section)]);
+            }
             if ($task === 'prepare') {
                 $programId = trim((string)($body['program_id'] ?? ''));
                 $termId = filter_var($body['term_id'] ?? null, FILTER_VALIDATE_INT);
@@ -2568,54 +2503,10 @@ try {
                     send_json(409, ['error' => 'Complete a 21-unit curriculum for this program and semester before forming sections.']);
                 }
 
-                $profiles = $pdo->prepare(
-                    'SELECT sp.user_id, sp.year_level,
-                            section_assignment.section_code AS section_code
-                     FROM users sp
-                     JOIN users u ON u.user_id = sp.user_id AND u.account_status = \'active\'
-                     LEFT JOIN student_section_assignments section_assignment
-                       ON section_assignment.student_user_id = sp.user_id
-                      AND section_assignment.term_id = :term_id
-                     WHERE sp.program_id = :program_id AND sp.student_status = \'active\'
-                     ORDER BY sp.student_number'
-                );
-                $profiles->execute(['program_id' => $programId, 'term_id' => $termId]);
-                $sectionCounts = [];
-                $saveSection = $pdo->prepare(
-                    'INSERT INTO student_section_assignments (student_user_id, term_id, section_code, assigned_by_user_id)
-                     VALUES (:student_user_id, :term_id, :section_code, :assigned_by)
-                     ON DUPLICATE KEY UPDATE section_code = VALUES(section_code), assigned_by_user_id = VALUES(assigned_by_user_id), assigned_at = NOW()'
-                );
-                foreach ($profiles->fetchAll() as $profile) {
-                    $year = (int)$profile['year_level'];
-                    $sectionCounts[$year] ??= ['A' => 0, 'B' => 0, 'C' => 0];
-                    $section = (string)$profile['section_code'];
-                    if (!in_array($section, ['A', 'B', 'C'], true) || $sectionCounts[$year][$section] >= 10) {
-                        $section = '';
-                        foreach (['A', 'B', 'C'] as $candidate) {
-                            if ($sectionCounts[$year][$candidate] < 10) {
-                                $section = $candidate;
-                                break;
-                            }
-                        }
-                        if ($section === '') {
-                            $pdo->rollBack();
-                            send_json(409, ['error' => 'All three sections are full for Year ' . $year . '. Add another section before preparing this semester.']);
-                        }
-                    }
-                    $sectionCounts[$year][$section]++;
-                    $saveSection->execute([
-                        'student_user_id' => $profile['user_id'],
-                        'term_id' => $termId,
-                        'section_code' => $section,
-                        'assigned_by' => $registrar['user_id'],
-                    ]);
-                }
-
                 $insertOffering = $pdo->prepare(
                     'INSERT INTO course_offerings (course_id, term_id, section_code, capacity, offering_status)
                      VALUES (:course_id, :term_id, :section_code, 10, \'open\')
-                     ON DUPLICATE KEY UPDATE offering_id = LAST_INSERT_ID(offering_id), capacity = 10'
+                     ON DUPLICATE KEY UPDATE offering_id = LAST_INSERT_ID(offering_id)'
                 );
                 $getOffering = $pdo->prepare(
                     'SELECT offering_id, course_number FROM course_offerings
@@ -2650,81 +2541,10 @@ try {
                         }
                     }
                 }
-                $studentList = $pdo->prepare(
-                    'SELECT sp.user_id, sp.student_number, p.program_code, sp.year_level,
-                            COALESCE(section_assignment.section_code, "A") AS section_letter
-                     FROM users sp
-                     JOIN users u ON u.user_id = sp.user_id AND u.account_status = "active"
-                     JOIN programs p ON p.program_id = sp.program_id AND p.is_active = 1
-                     LEFT JOIN student_section_assignments section_assignment
-                       ON section_assignment.student_user_id = sp.user_id
-                      AND section_assignment.term_id = :term_id
-                     WHERE sp.program_id = :program_id AND sp.student_status = "active"
-                     ORDER BY sp.student_number'
-                );
-                $studentList->execute([
-                    'program_id' => $programId,
-                    'term_id' => $termId,
-                ]);
-                $offeringLookup = $pdo->prepare(
-                    'SELECT offering_id, course_id, section_code, offering_status, capacity
-                     FROM course_offerings
-                     WHERE term_id = :term_id AND course_id = :course_id AND section_code = :section_code
-                     LIMIT 1 FOR UPDATE'
-                );
-                $existingEnrollment = $pdo->prepare(
-                    'SELECT enrollment_id, enrollment_status
-                     FROM enrollments
-                     WHERE student_user_id = :student_user_id AND offering_id = :offering_id
-                     LIMIT 1 FOR UPDATE'
-                );
-                $enrollStudent = $pdo->prepare(
-                    'INSERT INTO enrollments
-                       (request_code, student_user_id, offering_id, enrollment_status,
-                        reviewed_by_user_id, reviewed_at, decision_note)
-                     VALUES (:request_code, :student_user_id, :offering_id, "approved", :reviewer, NOW(), :note)
-                     ON DUPLICATE KEY UPDATE enrollment_status = "approved",
-                       requested_at = NOW(), reviewed_by_user_id = VALUES(reviewed_by_user_id),
-                       reviewed_at = NOW(), decision_note = VALUES(decision_note)'
-                );
-                $studentCount = 0;
-                foreach ($studentList->fetchAll() as $studentProfile) {
-                    $studentSectionCode = (string)$studentProfile['section_letter'];
-                    foreach ($courses as $course) {
-                        $sectionCode = $studentProfile['program_code'] . '-' . $studentProfile['year_level'] . '-' . $studentSectionCode;
-                        $offeringLookup->execute([
-                            'term_id' => $termId,
-                            'course_id' => $course['course_id'],
-                            'section_code' => $sectionCode,
-                        ]);
-                        $offering = $offeringLookup->fetch();
-                        if (!$offering || $offering['offering_status'] !== 'open') {
-                            continue;
-                        }
-                        $existingEnrollment->execute([
-                            'student_user_id' => $studentProfile['user_id'],
-                            'offering_id' => $offering['offering_id'],
-                        ]);
-                        $currentEnrollment = $existingEnrollment->fetch();
-                        if ($currentEnrollment && in_array($currentEnrollment['enrollment_status'], ['pending', 'approved'], true)) {
-                            continue;
-                        }
-                        $requestCode = 'REG-' . date('ymdHis') . '-' . strtoupper(bin2hex(random_bytes(3)));
-                        $enrollStudent->execute([
-                            'request_code' => $requestCode,
-                            'student_user_id' => $studentProfile['user_id'],
-                            'offering_id' => $offering['offering_id'],
-                            'reviewer' => $registrar['user_id'],
-                            'note' => 'Batch enrollment for ' . $studentProfile['program_code'] . ' Year ' . $studentProfile['year_level'] . ' Section ' . $studentSectionCode . '.',
-                        ]);
-                        $studentCount++;
-                    }
-                }
                 $pdo->commit();
                 send_json(200, [
-                    'message' => $term['program_code'] . ' sections A, B, and C are ready for ' . $term['term_name'] . '. Course numbers and student enrollments have been assigned.',
+                    'message' => $term['program_code'] . ' sections A, B, and C are ready for ' . $term['term_name'] . '. Assign students to sections or open Enrollments to enroll them.',
                     'unit_total' => $units,
-                    'enrollment_rows' => $studentCount,
                 ]);
             }
             send_json(422, ['error' => 'Choose a supported section management action.']);
@@ -2770,7 +2590,7 @@ try {
                 $sectionCode = $student['program_code'] . '-' . $student['year_level'] . '-' . $section;
                 $availableSection = $pdo->prepare(
                     'SELECT 1 FROM course_offerings
-                     WHERE term_id = :term_id AND section_code = :section_code LIMIT 1'
+                     WHERE term_id = :term_id AND section_code = :section_code AND offering_status = \'open\' LIMIT 1'
                 );
                 $availableSection->execute(['term_id' => $termId, 'section_code' => $sectionCode]);
                 if (!$availableSection->fetchColumn()) {
@@ -2990,7 +2810,7 @@ try {
             );
             $currentAssignment->execute(['student_user_id' => $studentUserId, 'term_id' => $termId]);
             $hasAssignment = $currentAssignment->fetchColumn();
-            if (!$hasAssignment || !isset($sectionCounts[$section])) {
+            if (!$hasAssignment) {
                 $section = '';
                 foreach (['A', 'B', 'C'] as $candidate) {
                     if ($sectionCounts[$candidate] < 10) {
@@ -3016,25 +2836,11 @@ try {
             }
             $student['section_letter'] = $section;
 
-            if ((int)$student['year_level'] === 1 && !is_demo_student_account((string)$student['email'])) {
-                $hasSubmittedDocuments = $pdo->prepare(
-                    'SELECT EXISTS (
-                       SELECT 1 FROM student_document_registration_requests
-                       WHERE student_user_id = :student_user_id
-                     ) OR EXISTS (
-                       SELECT 1 FROM student_registration_requests r
-                        JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
-                       WHERE r.created_user_id = :created_user_id
-                     )'
-                );
-                $hasSubmittedDocuments->execute([
-                    'student_user_id' => $studentUserId,
-                    'created_user_id' => $studentUserId,
-                ]);
-                if (!(bool)$hasSubmittedDocuments->fetchColumn()) {
-                    $pdo->rollBack();
-                    send_json(403, ['error' => 'First-year students must submit their registration documents before enrollment.']);
-                }
+            if ((int)$student['year_level'] === 1
+                && !is_demo_student_account((string)$student['email'])
+                && !student_has_enrollment_documents($pdo, $studentUserId)) {
+                $pdo->rollBack();
+                send_json(403, ['error' => 'First-year students must submit their registration documents before enrollment.']);
             }
 
             $semesterNumber = $student['term_name'] === '1st semester' ? 1 : 2;
@@ -3067,7 +2873,7 @@ try {
             $insertOffering = $pdo->prepare(
                 'INSERT INTO course_offerings (course_id, term_id, section_code, capacity, offering_status)
                  VALUES (:course_id, :term_id, :section_code, 10, \'open\')
-                 ON DUPLICATE KEY UPDATE offering_id = LAST_INSERT_ID(offering_id), capacity = 10'
+                 ON DUPLICATE KEY UPDATE offering_id = LAST_INSERT_ID(offering_id)'
             );
             $getOffering = $pdo->prepare(
                 'SELECT offering_id, course_number, capacity, offering_status FROM course_offerings
@@ -3075,12 +2881,12 @@ try {
                  FOR UPDATE'
             );
             $existing = $pdo->prepare(
-                'SELECT enrollment_id, enrollment_status FROM enrollments
-                 WHERE student_user_id = :student_user_id AND offering_id = :offering_id LIMIT 1 FOR UPDATE'
-            );
-            $activeCount = $pdo->prepare(
-                'SELECT COUNT(*) FROM enrollments
-                 WHERE offering_id = :offering_id AND enrollment_status IN (\'pending\', \'approved\')'
+                'SELECT e.enrollment_status, e.offering_id
+                 FROM enrollments e JOIN course_offerings co ON co.offering_id = e.offering_id
+                 WHERE e.student_user_id = :student_user_id AND co.term_id = :term_id AND co.course_id = :course_id
+                   AND (e.offering_id = :offering_id OR e.enrollment_status IN (\'pending\', \'approved\'))
+                 ORDER BY FIELD(e.enrollment_status, \'approved\', \'pending\', \'rejected\', \'cancelled\'), e.enrollment_id
+                 LIMIT 1 FOR UPDATE'
             );
             $enrollment = $pdo->prepare(
                 'INSERT INTO enrollments
@@ -3121,15 +2927,23 @@ try {
                     ]);
                 }
 
-                $existing->execute(['student_user_id' => $studentUserId, 'offering_id' => $offering['offering_id']]);
+                $existing->execute([
+                    'student_user_id' => $studentUserId,
+                    'term_id' => $termId,
+                    'course_id' => $course['course_id'],
+                    'offering_id' => $offering['offering_id'],
+                ]);
                 $existingEnrollment = $existing->fetch();
                 if ($existingEnrollment && $existingEnrollment['enrollment_status'] === 'approved') {
                     $enrolledCount++;
                     continue;
                 }
+                if ($existingEnrollment && (int)$existingEnrollment['offering_id'] !== (int)$offering['offering_id']) {
+                    $pdo->rollBack();
+                    send_json(409, ['error' => $course['course_code'] . ' has a pending request in another section. Review that request before direct enrollment.']);
+                }
                 if (!$existingEnrollment || in_array($existingEnrollment['enrollment_status'], ['cancelled', 'rejected'], true)) {
-                    $activeCount->execute(['offering_id' => $offering['offering_id']]);
-                    if ((int)$activeCount->fetchColumn() >= (int)$offering['capacity']) {
+                    if (reserved_enrollment_seats($pdo, (int)$offering['offering_id']) >= (int)$offering['capacity']) {
                         $pdo->rollBack();
                         send_json(409, ['error' => $course['course_code'] . ' has reached its section capacity.']);
                     }
@@ -3169,13 +2983,8 @@ try {
                  JOIN course_offerings co ON co.offering_id = e.offering_id
                  JOIN academic_terms t ON t.term_id = co.term_id AND t.term_status = \'active\'
                  JOIN courses c ON c.course_id = co.course_id
-                 JOIN users sp ON sp.user_id = e.student_user_id
-                 JOIN programs p ON p.program_id = sp.program_id
-                 JOIN program_courses pc ON pc.program_id = sp.program_id
-                   AND pc.course_id = c.course_id AND pc.recommended_year = sp.year_level
                  WHERE e.student_user_id = :student_user_id
                    AND e.enrollment_status <> \'cancelled\'
-                   AND co.section_code LIKE CONCAT(p.program_code, \'-\', sp.year_level, \'%\')
                  ORDER BY e.requested_at DESC'
             );
             $statement->execute(['student_user_id' => $user['user_id']]);
@@ -3189,10 +2998,23 @@ try {
                 send_json(422, ['error' => 'Select a valid course offering.']);
             }
 
+            $offeringTerm = $pdo->prepare('SELECT term_id FROM course_offerings WHERE offering_id = :offering_id');
+            $offeringTerm->execute(['offering_id' => $offeringId]);
+            $termId = $offeringTerm->fetchColumn();
+            if (!$termId) {
+                send_json(404, ['error' => 'That course offering is no longer available.']);
+            }
+
             $pdo->beginTransaction();
+            $lockTerm = $pdo->prepare('SELECT term_status FROM academic_terms WHERE term_id = :term_id FOR UPDATE');
+            $lockTerm->execute(['term_id' => $termId]);
+            if ($lockTerm->fetchColumn() !== 'active') {
+                $pdo->rollBack();
+                send_json(409, ['error' => 'This semester is no longer open for student enrollment.']);
+            }
             $studentYear = $pdo->prepare(
                 'SELECT year_level, program_id FROM users
-                 WHERE user_id = :student_user_id AND role = \'student\'
+                 WHERE user_id = :student_user_id AND role = \'student\' AND student_status = \'active\'
                  FOR UPDATE'
             );
             $studentYear->execute(['student_user_id' => $user['user_id']]);
@@ -3201,25 +3023,11 @@ try {
                 $pdo->rollBack();
                 send_json(404, ['error' => 'Student account not found.']);
             }
-            if ((int)$yearLevel === 1 && !is_demo_student_account((string)$user['email'])) {
-                $hasSubmittedDocuments = $pdo->prepare(
-                    'SELECT EXISTS (
-                       SELECT 1 FROM student_document_registration_requests
-                       WHERE student_user_id = :student_user_id
-                     ) OR EXISTS (
-                       SELECT 1 FROM student_registration_requests r
-                        JOIN student_registration_request_files d ON d.request_id = r.request_id AND d.file_type = \'document\'
-                       WHERE r.created_user_id = :created_user_id
-                     )'
-                );
-                $hasSubmittedDocuments->execute([
-                    'student_user_id' => $user['user_id'],
-                    'created_user_id' => $user['user_id'],
-                ]);
-                if (!(bool)$hasSubmittedDocuments->fetchColumn()) {
-                    $pdo->rollBack();
-                    send_json(403, ['error' => 'First-year students must submit their registration documents before enrolling in courses.']);
-                }
+            if ((int)$yearLevel === 1
+                && !is_demo_student_account((string)$user['email'])
+                && !student_has_enrollment_documents($pdo, (int)$user['user_id'])) {
+                $pdo->rollBack();
+                send_json(403, ['error' => 'First-year students must submit their registration documents before enrolling in courses.']);
             }
 
             $requestedOffering = $pdo->prepare(
@@ -3270,8 +3078,23 @@ try {
                 }
             }
 
-            $lockTerm = $pdo->prepare('SELECT term_id FROM academic_terms WHERE term_id = :term_id FOR UPDATE');
-            $lockTerm->execute(['term_id' => $requested['term_id']]);
+            $existingCourseRequest = $pdo->prepare(
+                'SELECT 1 FROM enrollments e
+                 JOIN course_offerings co ON co.offering_id = e.offering_id
+                 WHERE e.student_user_id = :student_user_id
+                   AND co.term_id = :term_id AND co.course_id = :course_id
+                   AND e.enrollment_status IN (\'pending\', \'approved\')
+                 LIMIT 1'
+            );
+            $existingCourseRequest->execute([
+                'student_user_id' => $user['user_id'],
+                'term_id' => $requested['term_id'],
+                'course_id' => $requested['course_id'],
+            ]);
+            if ($existingCourseRequest->fetchColumn()) {
+                $pdo->rollBack();
+                send_json(409, ['error' => 'You already have a pending or approved enrollment for this course.']);
+            }
             $assignmentQuery = $pdo->prepare(
                 'SELECT section_code FROM student_section_assignments
                  WHERE student_user_id = :student_user_id AND term_id = :term_id'
@@ -3349,13 +3172,8 @@ try {
                 send_json(409, ['error' => 'Section ' . $assignedSection . ' is not available for this course. Contact the registrar.']);
             }
 
-            $countEnrolled = $pdo->prepare(
-                'SELECT COUNT(*) FROM enrollments
-                 WHERE offering_id = :offering_id
-                   AND enrollment_status IN (\'pending\', \'approved\')'
-            );
-            $countEnrolled->execute(['offering_id' => $offeringId]);
-            if ((int)$countEnrolled->fetchColumn() >= (int)$available['capacity']) {
+            $resolvedOfferingId = (int)$available['offering_id'];
+            if (reserved_enrollment_seats($pdo, $resolvedOfferingId) >= (int)$available['capacity']) {
                 $pdo->rollBack();
                 send_json(409, ['error' => 'That course section has reached its capacity.']);
             }
@@ -3367,7 +3185,7 @@ try {
             );
             $duplicate->execute([
                 'student_user_id' => $user['user_id'],
-                'offering_id' => $offeringId,
+                'offering_id' => $resolvedOfferingId,
             ]);
             $existingEnrollment = $duplicate->fetch();
             if ($existingEnrollment && in_array($existingEnrollment['enrollment_status'], ['cancelled', 'rejected'], true)) {
@@ -3417,7 +3235,7 @@ try {
             $insert->execute([
                 'request_code' => $requestCode,
                 'student_user_id' => $user['user_id'],
-                'offering_id' => $offeringId,
+                'offering_id' => $resolvedOfferingId,
             ]);
             $enrollmentId = (int)$pdo->lastInsertId();
             $pdo->commit();
@@ -3809,7 +3627,7 @@ try {
         $count->execute(['id' => $sessionId]);
         $checkin = null;
         if (isset($body['face_images'])) {
-            $images = compreface_images($body, false);
+            $images = face_capture_images($body, false);
             $real = (float)($body['face_real'] ?? 0);
             $live = (float)($body['face_live'] ?? 0);
             if (($body['blink_confirmed'] ?? false) !== true) {
@@ -3820,29 +3638,26 @@ try {
             if ($real < (float)$settings['face_quality_threshold'] || $live < (float)$settings['face_quality_threshold']) {
                 send_json(422, ['checkin' => ['success' => false, 'message' => 'Face liveness could not be confirmed. Improve the lighting and blink again.']]);
             }
-            $eligible = $pdo->prepare('SELECT u.user_id, f.compreface_subject FROM enrollments e JOIN users u ON u.user_id = e.student_user_id JOIN compreface_student_faces f ON f.student_user_id = u.user_id AND f.template_status = \'active\' WHERE e.offering_id = :offering_id AND e.enrollment_status = \'approved\' AND u.account_status = \'active\'');
+            $eligible = $pdo->prepare('SELECT u.user_id, f.compreface_subject AS subject FROM enrollments e JOIN users u ON u.user_id = e.student_user_id JOIN compreface_student_faces f ON f.student_user_id = u.user_id AND f.template_status = \'active\' WHERE e.offering_id = :offering_id AND e.enrollment_status = \'approved\' AND u.account_status = \'active\'');
             $eligible->execute(['offering_id' => $meeting['offering_id']]);
             $eligibleSubjects = [];
             foreach ($eligible->fetchAll() as $eligibleStudent) {
-                $eligibleSubjects[$eligibleStudent['compreface_subject']] = (int)$eligibleStudent['user_id'];
+                $eligibleSubjects[$eligibleStudent['subject']] = (int)$eligibleStudent['user_id'];
             }
             $bestId = null;
             $bestScore = 0.0;
+            $candidateSubjects = array_keys($eligibleSubjects);
+            $provider = face_recognition_provider();
             foreach ($images as $image) {
-                foreach (compreface_recognize_image($image) as $recognizedFace) {
-                    foreach (($recognizedFace['subjects'] ?? []) as $subjectMatch) {
-                        $subject = $subjectMatch['subject'] ?? null;
-                        $score = filter_var($subjectMatch['similarity'] ?? null, FILTER_VALIDATE_FLOAT);
-                        if (is_string($subject) && isset($eligibleSubjects[$subject])
-                            && $score !== false && $score > $bestScore) {
-                            $bestScore = (float)$score;
-                            $bestId = $eligibleSubjects[$subject];
-                        }
+                foreach ($provider->recognize($image, $candidateSubjects) as $match) {
+                    if (isset($eligibleSubjects[$match['subject']]) && $match['similarity'] > $bestScore) {
+                        $bestScore = $match['similarity'];
+                        $bestId = $eligibleSubjects[$match['subject']];
                     }
                 }
             }
             if ($bestId === null || $bestScore < (float)$settings['face_similarity_threshold']) {
-                $checkin = ['success' => false, 'message' => 'CompreFace could not match this face to an enrolled student in this class. Ask the registrar to verify your attendance.'];
+                $checkin = ['success' => false, 'message' => 'EduTrack could not match this face to an enrolled student in this class. Ask the registrar to verify your attendance.'];
             } else {
                 $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Manila'));
                 if ($now < new DateTimeImmutable($session['starts_at'], new DateTimeZone('Asia/Manila')) || $now >= new DateTimeImmutable($session['attendance_deadline'], new DateTimeZone('Asia/Manila')) || $session['session_status'] !== 'active') {
@@ -3885,15 +3700,19 @@ try {
     if ($action === 'student_face') {
         $student = require_user('student');
         if ($method === 'GET') {
-            $query = $pdo->prepare('SELECT template_status, \'CompreFace local\' AS model_version, consent_at, created_at FROM compreface_student_faces WHERE student_user_id = :student_id');
+            $query = $pdo->prepare('SELECT template_status, consent_at, created_at FROM compreface_student_faces WHERE student_user_id = :student_id');
             $query->execute(['student_id' => $student['user_id']]);
-            send_json(200, ['enrollment' => $query->fetch() ?: null]);
+            $enrollment = $query->fetch() ?: null;
+            if ($enrollment !== null) {
+                $enrollment['model_version'] = face_recognition_provider()->modelLabel();
+            }
+            send_json(200, ['enrollment' => $enrollment]);
         }
         if ($method === 'POST') {
             $body = request_body();
-            $images = compreface_images($body);
-            $subject = compreface_new_subject('student', (int)$student['user_id']);
-            compreface_register_images($subject, $images);
+            $images = face_capture_images($body);
+            $subject = new_face_subject('student', (int)$student['user_id']);
+            face_recognition_provider()->enroll($subject, $images);
             $pdo->beginTransaction();
             try {
                 $current = $pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id = :student_id FOR UPDATE');
@@ -3909,19 +3728,19 @@ try {
                     $pdo->rollBack();
                 }
                 try {
-                    compreface_delete_subject($subject);
+                    face_recognition_provider()->remove($subject);
                 } catch (Throwable $cleanupError) {
-                    error_log('Unable to clean up failed CompreFace face replacement: ' . $cleanupError->getMessage());
+                    error_log('Unable to clean up failed face replacement: ' . $cleanupError->getMessage());
                 }
                 throw $error;
             }
-            $message = 'Your face is enrolled with the local CompreFace service.';
+            $message = 'Your face is enrolled with the local face recognition service.';
             if (is_string($oldSubject) && $oldSubject !== '' && $oldSubject !== $subject) {
                 try {
-                    compreface_delete_subject($oldSubject);
+                    face_recognition_provider()->remove($oldSubject);
                 } catch (Throwable $cleanupError) {
-                    error_log('Unable to remove the previous CompreFace subject: ' . $cleanupError->getMessage());
-                    $message .= ' The previous face record could not be removed; ask an administrator to check the local CompreFace service.';
+                    error_log('Unable to remove the previous face enrollment: ' . $cleanupError->getMessage());
+                    $message .= ' The previous face record could not be removed; ask an administrator to check the local face recognition service.';
                 }
             }
             send_json(200, ['message' => $message]);
@@ -3931,7 +3750,7 @@ try {
             $query->execute(['student_id' => $student['user_id']]);
             $subject = $query->fetchColumn();
             if (is_string($subject) && $subject !== '') {
-                compreface_delete_subject($subject);
+                face_recognition_provider()->remove($subject);
             }
             $pdo->beginTransaction();
             $delete = $pdo->prepare('UPDATE compreface_student_faces SET template_status = \'revoked\' WHERE student_user_id = :student_id');
@@ -3939,7 +3758,7 @@ try {
             $removeLegacyTemplate = $pdo->prepare('DELETE FROM student_face_templates WHERE student_user_id = :student_id');
             $removeLegacyTemplate->execute(['student_id' => $student['user_id']]);
             $pdo->commit();
-            send_json(200, ['message' => 'Your face enrollment and images were removed from the local CompreFace service. Contact the registrar for staff-verified attendance.']);
+            send_json(200, ['message' => 'Your face enrollment and images were removed from the local face recognition service. Contact the registrar for staff-verified attendance.']);
         }
         request_method('GET');
     }

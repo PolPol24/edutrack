@@ -222,6 +222,15 @@ access. If the laptop's LAN IP changes, regenerate the server certificate with
 the new IP in its subject alternative name, update the HTTPS API origin in
 XAMPP `local_config.php`, and restart Apache.
 
+## Preparing the OpenCV migration
+
+The current deployment uses CompreFace. The PHP [recognition provider](./backend/face_recognition.php) handles face enrollment, matching, and removal. PHP still owns the classroom roster, attendance rules, and writes to MySQL.
+
+1. Implement a YuNet and SFace service on the same Windows computer and bind it to loopback. Keep the versioned model files outside the repository. Implement the provider methods and return matches for the eligible subjects passed by PHP, with a normalized similarity score.
+2. Add provider and model version to the student and pending-application face mappings before using two providers. The existing CompreFace subject IDs identify CompreFace enrollment records. Create new SFace templates through consented re-enrollment or approved regeneration from original captures. Keep the old mappings available during a pilot so the kiosk can switch back.
+3. Pilot enrollment, rejection cleanup, replacement, revocation, and matching with test data. Check low-quality images and service interruptions. Calibrate the SFace threshold with the target kiosk and verify the liveness check separately.
+4. Complete staff-verified attendance creation before changing the active provider. After staff verify the pilot and rollback path, switch the provider on a single kiosk and confirm historic attendance reports still open.
+
 ## Included backend actions
 
 - `POST ?action=login`, `GET ?action=me`, and `POST ?action=logout`
@@ -251,12 +260,12 @@ XAMPP `local_config.php`, and restart Apache.
 - `GET|POST|PATCH ?action=registrar_students` lists and creates student records;
   the registrar’s **Drop** action withdraws the student and suspends sign-in
   while retaining enrollment and academic history.
-- `GET|POST|PATCH ?action=registrar_sections` forms the three program sections,
-  creates unique course numbers for subject sections, records instructor names
-  for reference, lets registrars assign active students to a section per
-  semester, and auto-enrolls students into required courses for their assigned
-  section. A student with enrollments in a semester can only be assigned to
-  their current section until those enrollment records are updated.
+- `GET|POST|PATCH ?action=registrar_sections` prepares offerings and course numbers
+  for sections A–C and lets registrars maintain instructor references and student
+  section assignments. **Enroll a section** previews the required subjects for
+  one year level and section, then adds the eligible enrollments after confirmation.
+  Existing requests retain their decisions. A student with active enrollments in
+  another section needs those records updated before changing sections.
 - Profile, student roster/course, admin account/catalog/settings,
   and database report actions for the role pages
 

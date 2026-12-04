@@ -170,9 +170,9 @@ export default function StudentRegistrationPage() {
           </section>
 
           <section className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
-            <div><h2 className="font-semibold text-slate-800">Face enrollment for attendance<span className="ml-1 text-red-600" aria-label="required">*</span></h2><p className="mt-1 text-sm leading-5 text-slate-600">Your camera is checked for liveness on this device. Five face images are sent to EduTrack’s self-hosted CompreFace service for attendance matching after your application is approved.</p></div>
+            <div><h2 className="font-semibold text-slate-800">Face enrollment for attendance<span className="ml-1 text-red-600" aria-label="required">*</span></h2><p className="mt-1 text-sm leading-5 text-slate-600">Your camera is checked for liveness on this device. Five face images are sent to EduTrack’s self-hosted face recognition service service for attendance matching after your application is approved.</p></div>
             <FaceEnrollmentCapture onCapture={setFaceCapture}/>
-            <label className="flex items-start gap-2 text-sm leading-5 text-slate-700"><input required type="checkbox" checked={faceConsent} onChange={(event)=>setFaceConsent(event.target.checked)} className="mt-1 accent-blue-600"/>I consent to sending and storing my face images in EduTrack’s local CompreFace service for attendance recognition.<span className="text-red-600" aria-label="required">*</span></label>
+            <label className="flex items-start gap-2 text-sm leading-5 text-slate-700"><input required type="checkbox" checked={faceConsent} onChange={(event)=>setFaceConsent(event.target.checked)} className="mt-1 accent-blue-600"/>I consent to sending and storing my face images in EduTrack’s local face recognition service for attendance recognition.<span className="text-red-600" aria-label="required">*</span></label>
           </section>
 
           <section className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
