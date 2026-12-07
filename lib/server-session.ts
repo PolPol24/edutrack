@@ -10,6 +10,7 @@ export function atlasServerFetch(endpoint: string) {
   return fetch("http://127.0.0.1:8085/" + endpoint, {
     cache: "no-store",
     headers: { Cookie: cookieName + "=" + session },
+    signal: AbortSignal.timeout(5000),
   });
 }
 

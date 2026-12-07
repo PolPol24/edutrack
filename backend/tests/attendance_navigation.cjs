@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const base = process.env.ATLAS_PREVIEW_URL || 'http://127.0.0.1:3002';
+const base = process.env.ATLAS_PREVIEW_URL || 'http://127.0.0.1:3001';
 const output = path.join(__dirname, '../../tmp/attendance-navigation');
 fs.mkdirSync(output, { recursive: true });
 (async () => {

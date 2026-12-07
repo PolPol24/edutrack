@@ -16,10 +16,12 @@ export default async function Dashboard({ params }: { params: { role: string } }
   const role = params.role;
   if (!isRole(role)) notFound();
 
-  const user = await requirePortalRole(role, true);
+  const [user, response] = await Promise.all([
+    requirePortalRole(role, true),
+    atlasServerFetch("academic_settings.php"),
+  ]);
   const { note, iconClass } = dashboardDetails[role];
   const restricted = isRestrictedApplicant(user);
-  const response = await atlasServerFetch("academic_settings.php");
   const academic = response?.ok ? (await response.json()).settings as { academic_year_start: number | null; semester: number | null } : null;
 
   return (

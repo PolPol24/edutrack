@@ -11,9 +11,9 @@ Run these commands from this checkout with XAMPP MariaDB running on port 3306.
 1. Run `npm ci` to install the frontend dependencies.
 2. Run `C:\xampp\php\php.exe backend/setup_test.php` to apply the Atlas schema, including registration tables and demo programs, and seed three demo accounts. Rerunning setup preserves existing records in the Atlas test schema.
 3. In one terminal, run `C:\xampp\php\php.exe -d post_max_size=45M -d upload_max_filesize=10M -d upload_tmp_dir= -d display_errors=Off -d display_startup_errors=Off -S 127.0.0.1:8085 -t backend/public`.
-4. In another terminal, run `npm run dev`. Open [EduTrack local preview](http://127.0.0.1:3002).
+4. In another terminal, run `npm run dev`. Open [EduTrack local preview](http://127.0.0.1:3001).
 
-For a production preview, run `npm start` from this Atlas checkout. Its `prestart` script builds the current source into `.next` before starting port 3002, so restarting cannot restore an older enrollment interface. Atlas uses `.next` for both building and serving; the former `.next-validation` folder is not a deployment target. Keep the PHP server on port 8085 running as well.
+For a production preview, run `npm start` from this Atlas checkout. Its `prestart` script builds the current source into `.next` before starting port 3001, so restarting cannot restore an older enrollment interface. Atlas uses `.next` for both building and serving; the former `.next-validation` folder is not a deployment target. Keep the PHP server on port 8085 running as well.
 
 The rebuild database connection uses local XAMPP defaults. Set `EDUTRACK_REBUILD_DB_PORT`, `EDUTRACK_REBUILD_DB_USER`, or `EDUTRACK_REBUILD_DB_PASSWORD` in the environment if your MariaDB settings differ. Both the setup command and the PHP API target the rebuild schema.
 
@@ -29,15 +29,15 @@ Each fictional account uses the password `password` in the local Atlas test data
 
 ### Freshman registration
 
-1. Open [Freshman application](http://127.0.0.1:3002/register) and submit fictional details, a sign-in password, and five sample files. The fee receipt is a test screenshot.
+1. Open [Freshman application](http://127.0.0.1:3001/register) and submit fictional details, a sign-in password, and five sample files. The fee receipt is a test screenshot.
 2. Sign in with the generated EduTrack email shown after submission and the password from the application. The student dashboard shows its status while a decision is pending.
-3. Sign in as the registrar and open [Enrollment → Admission](http://127.0.0.1:3002/registrar/enrollment/admission). Approval assigns a student number and unlocks the rest of the student portal. Sending an application for revision requires one or more reasons.
+3. Sign in as the registrar and open [Enrollment → Admission](http://127.0.0.1:3001/registrar/enrollment/admission). Approval assigns a student number and unlocks the rest of the student portal. Sending an application for revision requires one or more reasons.
 4. The applicant sees those reasons on their dashboard and can edit and resubmit the same application. Any file they leave in place stays attached.
-5. Open [Profile](http://127.0.0.1:3002/student/profile) after approval to review the application, download submitted files, or print and save a PDF.
+5. Open [Profile](http://127.0.0.1:3001/student/profile) after approval to review the application, download submitted files, or print and save a PDF.
 
 Atlas generates a login address from the initials of each given name, the first middle initial, and the surname. Jefferson Michael Riosa Tan becomes `jmrtan@edutrack.edu`. When a student record already has those name initials (J.M.R.T.), Atlas uses the first two letters of the applicant’s first given name, giving `jemrtan@edutrack.edu`. If the selected address is already in use, Atlas adds a number starting at 2. The contact email on the application is stored separately. Issued login addresses stay the same through revisions and approval. For applications submitted before sign-in was added, approval or a request for revision can issue temporary credentials for the registrar to hand over. Atlas stores registration uploads in `backend/.application-uploads`. Email delivery and face enrollment are outside this phase.
 
-### Curriculum auto-enrollment (Atlas, port 3002)
+### Curriculum auto-enrollment (Atlas, port 3001)
 
 Courses have shared `lecture_hours` and `laboratory_hours` contact-hour columns, independent of credits and program mappings. The database generates `course_type`: `lecture_only` when lab hours are zero, otherwise `lecture_lab`. Admins edit hours in Courses; the registrar course catalog shows the same values. Apply this to an existing Atlas installation with `C:\xampp\php\php.exe backend/setup_course_hours.php`; regular enrollment setup also includes the migration. Setup initializes unconfigured courses and preserves subsequent manual changes.
 
@@ -51,7 +51,7 @@ Apply `C:\xampp\php\php.exe backend/setup_enrollment.php` from this checkout to 
 2. Registrar: assign an approved student to the matching program/year section in **Sections**.
 3. Registrar: open **Enrollment → Course**, then **Prepare section offerings**. This creates the active semester's checklist offerings for existing sections. Manage capacity/status or add earlier-year offerings for retakes. Blank capacity means unlimited seats.
 4. Registrar: record verified prior outcomes under **Past academic results**. These are pass/fail/incomplete outcomes, not numerical grades. Updates are audited. Current/future terms cannot satisfy prerequisites.
-5. Student: open [Enrollment](http://127.0.0.1:3002/student/enrollment). The page generates the default curriculum, eligible retakes, blocked subjects with reasons, completed exclusions, and credit total. Confirm all eligible subjects once. There is no individual subject selection.
+5. Student: open [Enrollment](http://127.0.0.1:3001/student/enrollment). The page generates the default curriculum, eligible retakes, blocked subjects with reasons, completed exclusions, and credit total. Confirm all eligible subjects once. There is no individual subject selection.
 
 All prerequisites use Atlas's existing program-specific tables, including for ordinary current-year courses. A prior valid pass excludes a subject and satisfies its dependents; a late-entered older failure does not reverse that pass. A retake requires an open offering in the active term and may use another teaching section in the same program without changing the student's home section. Incomplete results require registrar resolution.
 
@@ -73,9 +73,9 @@ python backend/tests/enrollment_http_test.py
 npm run lint
 ```
 
-The PHP suite rolls back all fixture records/settings. The HTTP suite uses temporary students/section/offerings, tests simultaneous duplicate confirmation and competition for the last seat on port 3002, then removes its fixtures. It requires configured, open Atlas enrollment and both local servers running.
+The PHP suite rolls back all fixture records/settings. The HTTP suite uses temporary students/section/offerings, tests simultaneous duplicate confirmation and competition for the last seat on port 3001, then removes its fixtures. It requires configured, open Atlas enrollment and both local servers running.
 
-### Attendance navigation (port 3002)
+### Attendance navigation (port 3001)
 
 The running Atlas worktree has its own navigation and backend. Attendance tabs
 are integrated here: Students have My Schedule. Registrar has Class Schedules

@@ -11,7 +11,7 @@ import uuid
 
 root = Path(__file__).resolve().parents[2]
 php = os.environ.get("ATLAS_PHP", "C:/xampp/php/php.exe")
-base = os.environ.get("ATLAS_TEST_URL", "http://127.0.0.1:3002")
+base = os.environ.get("ATLAS_TEST_URL", "http://127.0.0.1:3001")
 
 
 def database(code):
