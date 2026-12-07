@@ -184,19 +184,12 @@ function handle_api_error(Throwable $error): never
 {
     error_log($error->__toString());
 
-    if (class_exists('CompreFaceFaceQualityException', false)
-        && $error instanceof CompreFaceFaceQualityException) {
+    if ($error instanceof FaceRecognitionQualityException) {
         send_json(422, ['error' => $error->getMessage()]);
     }
 
-    if ($error instanceof RuntimeException
-        && str_starts_with($error->getMessage(), 'Configure a local CompreFace URL and service API key')) {
-        send_json(503, ['error' => 'Face enrollment is not configured. Start the local CompreFace service and add its Recognition service API key to XAMPP local_config.php.']);
-    }
-
-    if ($error instanceof RuntimeException
-        && str_starts_with($error->getMessage(), 'The local CompreFace service could not be reached:')) {
-        send_json(503, ['error' => 'The local face recognition service is unavailable. Start the CompreFace Docker stack and try again.']);
+    if ($error instanceof FaceRecognitionUnavailableException) {
+        send_json(503, ['error' => 'The local face recognition service is unavailable. Ask an administrator to check the service and its configuration.']);
     }
 
     if ($error instanceof PDOException && $error->getCode() === '23000') {

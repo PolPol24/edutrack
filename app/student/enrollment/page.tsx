@@ -44,9 +44,11 @@ export default function EnrollmentPage() {
   const [confirmation, setConfirmation] = useState<EnrollmentAction>(null);
   const [confirmationError, setConfirmationError] = useState("");
   const [loading, setLoading] = useState(true);
-  const enrolledCodes = new Set(enrollments.map((item) => item.course_code));
-  const availableCatalog = catalog.filter((course) => !enrolledCodes.has(course.course_code));
-  const totalUnits = enrollments.reduce((total, item) => total + Number(item.units), 0);
+  const activeEnrollments = enrollments.filter((item) => item.enrollment_status !== "rejected");
+  const activeCodes = new Set(activeEnrollments.map((item) => item.course_code));
+  const requestedCodes = new Set(enrollments.map((item) => item.course_code));
+  const availableCatalog = catalog.filter((course) => !requestedCodes.has(course.course_code));
+  const totalUnits = activeEnrollments.reduce((total, item) => total + Number(item.units), 0);
   const documentsRequired = Number(registrationDocuments?.year_level) === 1
     && registrationDocuments?.has_submitted_documents === false
     && registrationDocuments?.is_demo_account !== true;
@@ -140,13 +142,11 @@ export default function EnrollmentPage() {
             </div>
             <div className="rounded-2xl border bg-white p-4">
               <p className="text-sm text-slate-500">Registered courses</p>
-              <p className="mt-1 text-2xl font-bold">{enrollments.length}</p>
+              <p className="mt-1 text-2xl font-bold">{enrollments.filter((item) => item.enrollment_status === "approved").length}</p>
             </div>
             <div className="rounded-2xl border bg-white p-4">
-              <p className="text-sm text-slate-500">Requested units</p>
-              <p className="mt-1 text-2xl font-bold">
-                {totalUnits} <span className="text-sm font-normal text-slate-500">/ 21 maximum</span>
-              </p>
+              <p className="text-sm text-slate-500">Pending and approved units</p>
+              <p className="mt-1 text-2xl font-bold">{totalUnits}</p>
             </div>
           </div>
           {message && (
@@ -189,6 +189,7 @@ export default function EnrollmentPage() {
                         <td className="px-5 py-4">
                           <span className="font-semibold">{item.course_code}</span>
                           <span className="ml-2 text-slate-600">{item.course_title}</span>
+                          <p className="mt-1 text-xs text-slate-500">Section {item.section_code}</p>
                         </td>
                         <td className="px-5 py-4">{item.units}</td>
                         <td className="px-5 py-4">
@@ -206,7 +207,7 @@ export default function EnrollmentPage() {
                             <button disabled={saving} onClick={() => { setConfirmationError(""); setConfirmation({ kind: "cancel", requestCode: item.request_code, courseCode: item.course_code }); }} className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-800 disabled:opacity-50">
                               <X size={15} />Cancel request
                             </button>
-                          ) : item.enrollment_status === "rejected" ? (
+                          ) : item.enrollment_status === "rejected" && !activeCodes.has(item.course_code) ? (
                             <button disabled={saving || documentsRequired} onClick={() => { setConfirmationError(""); setConfirmation({ kind: "add", course: { offering_id: item.offering_id, course_code: item.course_code, course_title: item.course_title, units: item.units, section_code: item.section_code } }); }} className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-900 disabled:opacity-50">
                               <Plus size={15} />Submit another request
                             </button>
