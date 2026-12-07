@@ -1,27 +1,47 @@
+import { GraduationCap, Monitor } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import ThemeToggle from "@/components/theme-toggle";
+import PageHeader from "@/components/page-header";
 import { getViewer } from "@/lib/server-session";
-import { dashboardPath } from "@/lib/session";
+import { signInDestination } from "@/lib/session";
+import { admissionStatus } from "@/lib/admission-status";
 import SignInForm from "./sign-in-form";
 
 export default async function Home() {
   const user = await getViewer();
-  if (user) redirect(dashboardPath(user.role));
+  if (user) redirect(signInDestination(user));
 
+  const admission = await admissionStatus();
   return (
-    <main className="sign-in-layout">
-      <aside className="brand-panel" aria-label="EduTrack student information system">
-        <span className="brand-symbol" aria-hidden="true">E</span>
-        <div>
-          <p className="brand-name">EduTrack</p>
-          <p className="brand-description">Student information system</p>
+    <main className="relative grid min-h-screen bg-white lg:grid-cols-2">
+      <div className="absolute right-5 top-5 z-10 flex items-center gap-2 sm:right-8 sm:top-8"><Link href="/attendance/kiosk" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100"><Monitor size={17} aria-hidden="true"/>Attendance Kiosk</Link><ThemeToggle /></div>
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex" aria-label="EduTrack student information system">
+        <div aria-hidden="true" className="absolute -right-40 -top-40 h-[32rem] w-[32rem] rounded-full border border-white/10" />
+        <div aria-hidden="true" className="absolute -right-16 -top-16 h-[22rem] w-[22rem] rounded-full border border-white/10" />
+        <div aria-hidden="true" className="absolute -bottom-48 -left-40 h-[34rem] w-[34rem] rounded-full bg-blue-600/20 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-600"><GraduationCap size={24} aria-hidden="true" /></span>
+          <span className="text-xl font-semibold tracking-tight">EduTrack</span>
         </div>
+        <div className="relative max-w-lg">
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-blue-300">Student Information System</p>
+          <p className="text-5xl font-semibold leading-[1.12] tracking-tight">Your campus, all in one place.</p>
+          <p className="mt-6 max-w-md text-lg leading-8 text-slate-300">A simpler way for students and staff to stay connected to learning and campus life.</p>
+        </div>
+        <p className="relative text-sm text-slate-400">EduTrack University · Student Services</p>
       </aside>
-      <section className="sign-in-panel" aria-labelledby="sign-in-title">
-        <div className="sign-in-content">
-          <p className="environment-label">Test environment</p>
-          <h1 id="sign-in-title">Sign in</h1>
-          <p className="supporting-text">Use your EduTrack email and password.</p>
+      <section className="flex items-center justify-center px-6 pb-12 pt-24 sm:px-10" aria-labelledby="sign-in-title">
+        <div className="w-full max-w-md">
+          <div className="mb-9 flex items-center gap-3 lg:hidden">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-white"><GraduationCap size={22} aria-hidden="true" /></span>
+            <span className="text-xl font-semibold tracking-tight">EduTrack</span>
+          </div>
+          <PageHeader titleId="sign-in-title" title="Sign in to your account" note="Access the EduTrack test workspace" />
           <SignInForm />
+          <p className="mt-5 text-center text-sm text-slate-500">
+            {admission === "ongoing" ? <>Freshman enrollment is ongoing.<br /><Link href="/register" className="font-semibold text-blue-600 hover:underline">Click here to enroll now</Link></> : admission === "closed" ? <>Freshman enrollment is currently closed.<br />Please wait for the next admission period to enroll.</> : "Admission status is temporarily unavailable. Please try again later."}
+          </p>
         </div>
       </section>
     </main>

@@ -1,0 +1,1680 @@
+{
+  "resolution": "Use the source row with the greatest laboratory hours; break ties with greatest lecture hours. Blank and -1 placeholders become zero. Hours are shared across programs; credits remain independent.",
+  "sources": [
+    {
+      "file": "BSCS-CHECKLIST.xlsx",
+      "sha256": "591db3ed8814d8040b52d0f60738fb35062e378c6a9ebc9c2b39e7dbc4a90d5e"
+    },
+    {
+      "file": "BSIT-CHECKLIST.xlsx",
+      "sha256": "61bba030b0967751160c99198a9c32126a7e7b6a632b4f3f4941cf59bd81bc76"
+    }
+  ],
+  "courses": [
+    {
+      "course_code": "COSC 100",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 117,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 101",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 86,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 105",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 118,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 106",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 97,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 110",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 129,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 111",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 119,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 199",
+      "lecture_hours": 0,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": true,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 108,
+          "source_lecture_hours": null,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 200A",
+      "lecture_hours": 1,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 120,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": null,
+          "lecture_hours": 1,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 200B",
+      "lecture_hours": 1,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 130,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": null,
+          "lecture_hours": 1,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 50",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 26,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 24,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 55",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 55,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 60",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 56,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 65",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 70,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 70",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 71,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 75",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 83,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 80",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 84,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 85",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 85,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 90",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 98,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "COSC 95",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 99,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "CVSU 101",
+      "lecture_hours": 1,
+      "laboratory_hours": 0,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 31,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": null,
+          "lecture_hours": 1,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 29,
+          "source_lecture_hours": -1,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 21",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 27,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 25,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 22",
+      "lecture_hours": 1,
+      "laboratory_hours": 6,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 28,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": 6,
+          "lecture_hours": 1,
+          "laboratory_hours": 6
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 26,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": 6,
+          "lecture_hours": 1,
+          "laboratory_hours": 6
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 23",
+      "lecture_hours": 1,
+      "laboratory_hours": 6,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 42,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": 2,
+          "lecture_hours": 1,
+          "laboratory_hours": 2
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 37,
+          "source_lecture_hours": 1,
+          "source_laboratory_hours": 6,
+          "lecture_hours": 1,
+          "laboratory_hours": 6
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 24",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 58,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 49,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 25",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 72,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 56,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 26",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 87,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 76,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 50",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 57,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 50,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 55",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 73,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 60,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 60",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 100,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 77,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "DCIT 65",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 88,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 93,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 01",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 38,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 33,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 02",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 23,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 21,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 03",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 39,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 36,
+          "source_lecture_hours": null,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 04",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 53,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 45,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 05",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 24,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 22,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 06",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 40,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 34,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 07",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 127,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 46,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 08",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 67,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 55,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 09",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 95,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 81,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 10",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 128,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 47,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 11",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 25,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 23,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 12",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 41,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 35,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "GNED 14",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 68,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "INSY 50",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 59,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "INSY 55",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 75,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 100",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 85,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 101",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 83,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 105",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 86,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 106",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 84,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 110",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 96,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 111",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 94,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 116",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 95,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 199",
+      "lecture_hours": 0,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": true,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 101,
+          "source_lecture_hours": null,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 200A",
+      "lecture_hours": 0,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": true,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 87,
+          "source_lecture_hours": null,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 200B",
+      "lecture_hours": 0,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": true,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 97,
+          "source_lecture_hours": null,
+          "source_laboratory_hours": null,
+          "lecture_hours": 0,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 50",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 43,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 1,
+          "lecture_hours": 2,
+          "laboratory_hours": 1
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 38,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 55",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 48,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 60",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 57,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 65",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 59,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 70",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 61,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 75",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 67,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 80",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 116,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 72,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 85",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": true,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 101,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 73,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 90",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 74,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "ITEC 95",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 82,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "MATH 1",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 54,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "MATH 2",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 69,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "MATH 3",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 82,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "MATH 4",
+      "lecture_hours": 2,
+      "laboratory_hours": 3,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 96,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": 3,
+          "lecture_hours": 2,
+          "laboratory_hours": 3
+        }
+      ]
+    },
+    {
+      "course_code": "NSTP 1",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 30,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 28,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "NSTP 2",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 45,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 40,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": null,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "PATHFIT 1",
+      "lecture_hours": 2,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 29,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 27,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "PATHFIT 2",
+      "lecture_hours": 2,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 44,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 39,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "PATHFIT 3",
+      "lecture_hours": 2,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 60,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 51,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "PATHFIT 4",
+      "lecture_hours": 2,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSCS-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 74,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        },
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 62,
+          "source_lecture_hours": 2,
+          "source_laboratory_hours": null,
+          "lecture_hours": 2,
+          "laboratory_hours": 0
+        }
+      ]
+    },
+    {
+      "course_code": "STAT 2",
+      "lecture_hours": 3,
+      "laboratory_hours": 0,
+      "hours_differ": false,
+      "hours_unspecified": false,
+      "sources": [
+        {
+          "file": "BSIT-CHECKLIST.xlsx",
+          "sheet": "Sheet1",
+          "row": 66,
+          "source_lecture_hours": 3,
+          "source_laboratory_hours": 0,
+          "lecture_hours": 3,
+          "laboratory_hours": 0
+        }
+      ]
+    }
+  ]
+}

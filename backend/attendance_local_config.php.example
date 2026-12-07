@@ -1,0 +1,2 @@
+<?php
+return ['kiosk_secret_hash'=>'','compreface_url'=>'http://127.0.0.1:8000','compreface_api_key'=>''];

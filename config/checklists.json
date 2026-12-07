@@ -1,0 +1,1106 @@
+[
+  {
+    "program": "BSCS",
+    "source_file": "BSCS-CHECKLIST.xlsx",
+    "sha256": "591db3ed8814d8040b52d0f60738fb35062e378c6a9ebc9c2b39e7dbc4a90d5e",
+    "courses": [
+      {
+        "code": "GNED 02",
+        "display_code": "GNED 02",
+        "title": "Ethics",
+        "year": 1,
+        "semester": 1,
+        "source_row": 23,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 05",
+        "display_code": "GNED 05",
+        "title": "Purposive Communication",
+        "year": 1,
+        "semester": 1,
+        "source_row": 24,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 11",
+        "display_code": "GNED 11",
+        "title": "KontesktwalisadongKomunikasyonsa Filipino",
+        "year": 1,
+        "semester": 1,
+        "source_row": 25,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "COSC 50",
+        "display_code": "COSC 50",
+        "title": "Discrete Structures I",
+        "year": 1,
+        "semester": 1,
+        "source_row": 26,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 21",
+        "display_code": "DCIT 21",
+        "title": "Introduction to Computing",
+        "year": 1,
+        "semester": 1,
+        "source_row": 27,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 22",
+        "display_code": "DCIT 22",
+        "title": "Computer Programming I",
+        "year": 1,
+        "semester": 1,
+        "source_row": 28,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "PATHFIT 1",
+        "display_code": "FITT 1",
+        "title": "Movement Enhancement",
+        "year": 1,
+        "semester": 1,
+        "source_row": 29,
+        "source_credits": 2,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "NSTP 1",
+        "display_code": "NSTP 1",
+        "title": "National Service Training Program 1",
+        "year": 1,
+        "semester": 1,
+        "source_row": 30,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "CVSU 101",
+        "display_code": "CvSU 101",
+        "title": "Institutional Orientation (non-credit)",
+        "year": 1,
+        "semester": 1,
+        "source_row": 31,
+        "source_credits": -1,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 01",
+        "display_code": "GNED 01",
+        "title": "Art Appreciation",
+        "year": 1,
+        "semester": 2,
+        "source_row": 38,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 03",
+        "display_code": "GNED 03",
+        "title": "Mathematics in the Modern World",
+        "year": 1,
+        "semester": 2,
+        "source_row": 39,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 06",
+        "display_code": "GNED 06",
+        "title": "Science, Technology and Society",
+        "year": 1,
+        "semester": 2,
+        "source_row": 40,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 12",
+        "display_code": "GNED 12",
+        "title": "Dalumat Ng/Sa Filipino",
+        "year": 1,
+        "semester": 2,
+        "source_row": 41,
+        "source_credits": 3,
+        "source_prerequisite": "GNED 11"
+      },
+      {
+        "code": "DCIT 23",
+        "display_code": "DCIT 23",
+        "title": "Computer Programming II",
+        "year": 1,
+        "semester": 2,
+        "source_row": 42,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 22"
+      },
+      {
+        "code": "ITEC 50",
+        "display_code": "ITEC 50",
+        "title": "Web Systems and Technologies",
+        "year": 1,
+        "semester": 2,
+        "source_row": 43,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 21"
+      },
+      {
+        "code": "PATHFIT 2",
+        "display_code": "FITT 2",
+        "title": "Fitness Exercises",
+        "year": 1,
+        "semester": 2,
+        "source_row": 44,
+        "source_credits": 2,
+        "source_prerequisite": "FITT 1"
+      },
+      {
+        "code": "NSTP 2",
+        "display_code": "NSTP 2",
+        "title": "National Service Training Program 2",
+        "year": 1,
+        "semester": 2,
+        "source_row": 45,
+        "source_credits": 3,
+        "source_prerequisite": "NSTP 1"
+      },
+      {
+        "code": "GNED 04",
+        "display_code": "GNED 04",
+        "title": "MgaBabasahinHinggilsaKasaysayan ng Pilipinas",
+        "year": 2,
+        "semester": 1,
+        "source_row": 53,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "MATH 1",
+        "display_code": "MATH 1",
+        "title": "Analytic Geometry",
+        "year": 2,
+        "semester": 1,
+        "source_row": 54,
+        "source_credits": 3,
+        "source_prerequisite": "GNED 03"
+      },
+      {
+        "code": "COSC 55",
+        "display_code": "COSC 55",
+        "title": "Discrete Structures II",
+        "year": 2,
+        "semester": 1,
+        "source_row": 55,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 50"
+      },
+      {
+        "code": "COSC 60",
+        "display_code": "COSC 60",
+        "title": "Digital Logic Design",
+        "year": 2,
+        "semester": 1,
+        "source_row": 56,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 50, DCIT 23"
+      },
+      {
+        "code": "DCIT 50",
+        "display_code": "DCIT 50",
+        "title": "Object Oriented Programming",
+        "year": 2,
+        "semester": 1,
+        "source_row": 57,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "DCIT 24",
+        "display_code": "DCIT 24",
+        "title": "Information Management",
+        "year": 2,
+        "semester": 1,
+        "source_row": 58,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "INSY 50",
+        "display_code": "INSY 50",
+        "title": "Fundamentals of Information Systems",
+        "year": 2,
+        "semester": 1,
+        "source_row": 59,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 21"
+      },
+      {
+        "code": "PATHFIT 3",
+        "display_code": "FITT 3",
+        "title": "Physical Activities towards Health and Fitness 1",
+        "year": 2,
+        "semester": 1,
+        "source_row": 60,
+        "source_credits": 2,
+        "source_prerequisite": "FITT 1"
+      },
+      {
+        "code": "GNED 08",
+        "display_code": "GNED 08",
+        "title": "Understanding the Self",
+        "year": 2,
+        "semester": 2,
+        "source_row": 67,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 14",
+        "display_code": "GNED 14",
+        "title": "PanitikangPanlipunan",
+        "year": 2,
+        "semester": 2,
+        "source_row": 68,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "MATH 2",
+        "display_code": "MATH 2",
+        "title": "Calculus",
+        "year": 2,
+        "semester": 2,
+        "source_row": 69,
+        "source_credits": 3,
+        "source_prerequisite": "MATH 1"
+      },
+      {
+        "code": "COSC 65",
+        "display_code": "COSC 65",
+        "title": "Architecture and Organization",
+        "year": 2,
+        "semester": 2,
+        "source_row": 70,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 60"
+      },
+      {
+        "code": "COSC 70",
+        "display_code": "COSC 70",
+        "title": "Software Engineering I",
+        "year": 2,
+        "semester": 2,
+        "source_row": 71,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 50, DCIT 24"
+      },
+      {
+        "code": "DCIT 25",
+        "display_code": "DCIT 25",
+        "title": "Data Structures and Algorithms",
+        "year": 2,
+        "semester": 2,
+        "source_row": 72,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "DCIT 55",
+        "display_code": "DCIT 55",
+        "title": "Advanced Database Management System",
+        "year": 2,
+        "semester": 2,
+        "source_row": 73,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 24"
+      },
+      {
+        "code": "PATHFIT 4",
+        "display_code": "FITT 4",
+        "title": "Physical Activities towards Health and Fitness 2",
+        "year": 2,
+        "semester": 2,
+        "source_row": 74,
+        "source_credits": 2,
+        "source_prerequisite": "FITT 1"
+      },
+      {
+        "code": "MATH 3",
+        "display_code": "MATH 3",
+        "title": "Linear Algebra",
+        "year": 3,
+        "semester": 1,
+        "source_row": 82,
+        "source_credits": 3,
+        "source_prerequisite": "MATH 2"
+      },
+      {
+        "code": "COSC 75",
+        "display_code": "COSC 75",
+        "title": "Software Engineering II",
+        "year": 3,
+        "semester": 1,
+        "source_row": 83,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 70"
+      },
+      {
+        "code": "COSC 80",
+        "display_code": "COSC 80",
+        "title": "Operating Systems",
+        "year": 3,
+        "semester": 1,
+        "source_row": 84,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 25"
+      },
+      {
+        "code": "COSC 85",
+        "display_code": "COSC 85",
+        "title": "Networks and Communication",
+        "year": 3,
+        "semester": 1,
+        "source_row": 85,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 50"
+      },
+      {
+        "code": "COSC 101",
+        "display_code": "COSC 101",
+        "title": "CS Elective 1 (Computer Graphics and Visual Computing)",
+        "year": 3,
+        "semester": 1,
+        "source_row": 86,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "DCIT 26",
+        "display_code": "DCIT 26",
+        "title": "Applications Dev't and Emerging Technologies",
+        "year": 3,
+        "semester": 1,
+        "source_row": 87,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 50"
+      },
+      {
+        "code": "DCIT 65",
+        "display_code": "DCIT 65",
+        "title": "Social and Professional Issues",
+        "year": 3,
+        "semester": 1,
+        "source_row": 88,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 09",
+        "display_code": "GNED 09",
+        "title": "Life and Works of Rizal",
+        "year": 3,
+        "semester": 2,
+        "source_row": 95,
+        "source_credits": 3,
+        "source_prerequisite": "GNED 04"
+      },
+      {
+        "code": "MATH 4",
+        "display_code": "MATH 4",
+        "title": "Experimental Statistics",
+        "year": 3,
+        "semester": 2,
+        "source_row": 96,
+        "source_credits": 3,
+        "source_prerequisite": "MATH 2"
+      },
+      {
+        "code": "COSC 106",
+        "display_code": "COSC 106",
+        "title": "CS Elective 2 (Introduction to Game Development)",
+        "year": 3,
+        "semester": 2,
+        "source_row": 97,
+        "source_credits": 3,
+        "source_prerequisite": "MATH 3, COSC 101"
+      },
+      {
+        "code": "COSC 90",
+        "display_code": "COSC 90",
+        "title": "Design and Analysis of Algorithm",
+        "year": 3,
+        "semester": 2,
+        "source_row": 98,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 25"
+      },
+      {
+        "code": "COSC 95",
+        "display_code": "COSC 95",
+        "title": "Programming Languages",
+        "year": 3,
+        "semester": 2,
+        "source_row": 99,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 25"
+      },
+      {
+        "code": "DCIT 60",
+        "display_code": "DCIT 60",
+        "title": "Methods of Research",
+        "year": 3,
+        "semester": 2,
+        "source_row": 100,
+        "source_credits": 3,
+        "source_prerequisite": "3rd yr. Standing"
+      },
+      {
+        "code": "ITEC 85",
+        "display_code": "ITEC 85",
+        "title": "Information Assurance and Security",
+        "year": 3,
+        "semester": 2,
+        "source_row": 101,
+        "source_credits": null,
+        "source_prerequisite": "DCIT 24"
+      },
+      {
+        "code": "COSC 199",
+        "display_code": "COSC 199",
+        "title": "Practicum",
+        "year": 3,
+        "semester": 3,
+        "source_row": 108,
+        "source_credits": 3,
+        "source_prerequisite": "Incoming 4th yr."
+      },
+      {
+        "code": "ITEC 80",
+        "display_code": "ITEC 80",
+        "title": "Human Computer Interaction",
+        "year": 4,
+        "semester": 1,
+        "source_row": 116,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 85"
+      },
+      {
+        "code": "COSC 100",
+        "display_code": "COSC 100",
+        "title": "Automata Theory and Formal Languages",
+        "year": 4,
+        "semester": 1,
+        "source_row": 117,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 90"
+      },
+      {
+        "code": "COSC 105",
+        "display_code": "COSC 105",
+        "title": "Intelligent Systems",
+        "year": 4,
+        "semester": 1,
+        "source_row": 118,
+        "source_credits": 3,
+        "source_prerequisite": "MATH 4, COSC 55, DCIT 50"
+      },
+      {
+        "code": "COSC 111",
+        "display_code": "COSC 111",
+        "title": "CS Elective 3 (Internet of Things)",
+        "year": 4,
+        "semester": 1,
+        "source_row": 119,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 60"
+      },
+      {
+        "code": "COSC 200A",
+        "display_code": "COSC 200A",
+        "title": "Undergraduate Thesis I",
+        "year": 4,
+        "semester": 1,
+        "source_row": 120,
+        "source_credits": 3,
+        "source_prerequisite": "4th year Standing"
+      },
+      {
+        "code": "GNED 07",
+        "display_code": "GNED 07",
+        "title": "The Contemporary World",
+        "year": 4,
+        "semester": 2,
+        "source_row": 127,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "GNED 10",
+        "display_code": "GNED 10",
+        "title": "Gender and Society",
+        "year": 4,
+        "semester": 2,
+        "source_row": 128,
+        "source_credits": 3,
+        "source_prerequisite": "None"
+      },
+      {
+        "code": "COSC 110",
+        "display_code": "COSC 110",
+        "title": "Numerical and Symbolic Computation",
+        "year": 4,
+        "semester": 2,
+        "source_row": 129,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 60"
+      },
+      {
+        "code": "COSC 200B",
+        "display_code": "COSC 200B",
+        "title": "Undergraduate Thesis II",
+        "year": 4,
+        "semester": 2,
+        "source_row": 130,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 200A"
+      }
+    ]
+  },
+  {
+    "program": "BSIT",
+    "source_file": "BSIT-CHECKLIST.xlsx",
+    "sha256": "61bba030b0967751160c99198a9c32126a7e7b6a632b4f3f4941cf59bd81bc76",
+    "courses": [
+      {
+        "code": "GNED 02",
+        "display_code": "GNED 02",
+        "title": "Ethics",
+        "year": 1,
+        "semester": 1,
+        "source_row": 21,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 05",
+        "display_code": "GNED 05",
+        "title": "Purposive Communication",
+        "year": 1,
+        "semester": 1,
+        "source_row": 22,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 11",
+        "display_code": "GNED 10",
+        "title": "Kontekstwalisadong Komunikasyon sa Filipino",
+        "year": 1,
+        "semester": 1,
+        "source_row": 23,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "COSC 50",
+        "display_code": "COSC 50",
+        "title": "Discrete Structure",
+        "year": 1,
+        "semester": 1,
+        "source_row": 24,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 21",
+        "display_code": "DCIT 21",
+        "title": "Introduction to Computing",
+        "year": 1,
+        "semester": 1,
+        "source_row": 25,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 22",
+        "display_code": "DCIT 22",
+        "title": "Computer Programming 1",
+        "year": 1,
+        "semester": 1,
+        "source_row": 26,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "PATHFIT 1",
+        "display_code": "FITT 1",
+        "title": "Movement Enhancement",
+        "year": 1,
+        "semester": 1,
+        "source_row": 27,
+        "source_credits": 2,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "NSTP 1",
+        "display_code": "NSTP 1",
+        "title": "National Service Training Program 1",
+        "year": 1,
+        "semester": 1,
+        "source_row": 28,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "CVSU 101",
+        "display_code": "CvSU 101",
+        "title": "Institutional Orientation",
+        "year": 1,
+        "semester": 1,
+        "source_row": 29,
+        "source_credits": -1,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 01",
+        "display_code": "GNED 01",
+        "title": "Arts Appreciation",
+        "year": 1,
+        "semester": 2,
+        "source_row": 33,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 06",
+        "display_code": "GNED 06",
+        "title": "Science, Technology, and Society",
+        "year": 1,
+        "semester": 2,
+        "source_row": 34,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 12",
+        "display_code": "GNED 11",
+        "title": "Panitikang Panlipunan",
+        "year": 1,
+        "semester": 2,
+        "source_row": 35,
+        "source_credits": 3,
+        "source_prerequisite": "GNED 10"
+      },
+      {
+        "code": "GNED 03",
+        "display_code": "GED 03",
+        "title": "Mathematics in the Modern World",
+        "year": 1,
+        "semester": 2,
+        "source_row": 36,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 23",
+        "display_code": "DCIT 23",
+        "title": "Computer Programming 2",
+        "year": 1,
+        "semester": 2,
+        "source_row": 37,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 22"
+      },
+      {
+        "code": "ITEC 50",
+        "display_code": "ITEC 50",
+        "title": "Web System and Technologies 1 ",
+        "year": 1,
+        "semester": 2,
+        "source_row": 38,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 21*"
+      },
+      {
+        "code": "PATHFIT 2",
+        "display_code": "FITT 2",
+        "title": "Fitness Exercise",
+        "year": 1,
+        "semester": 2,
+        "source_row": 39,
+        "source_credits": 2,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "NSTP 2",
+        "display_code": "NSTP 2",
+        "title": "National Service Training Program 2",
+        "year": 1,
+        "semester": 2,
+        "source_row": 40,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 04",
+        "display_code": "GNED 04",
+        "title": "Mga Babasahin Hinggilsa Kasaysayan ng Pilipinas",
+        "year": 2,
+        "semester": 1,
+        "source_row": 45,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 07",
+        "display_code": "GNED 07",
+        "title": "The Contemporary World",
+        "year": 2,
+        "semester": 1,
+        "source_row": 46,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 10",
+        "display_code": "GNED 12",
+        "title": "Gender and Society",
+        "year": 2,
+        "semester": 1,
+        "source_row": 47,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "ITEC 55",
+        "display_code": "ITEC 55",
+        "title": "Platform Technologies",
+        "year": 2,
+        "semester": 1,
+        "source_row": 48,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "DCIT 24",
+        "display_code": "DCIT 24",
+        "title": "Information Management",
+        "year": 2,
+        "semester": 1,
+        "source_row": 49,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "DCIT 50",
+        "display_code": "DCIT 50",
+        "title": "Object Oriented Programming",
+        "year": 2,
+        "semester": 1,
+        "source_row": 50,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 23"
+      },
+      {
+        "code": "PATHFIT 3",
+        "display_code": "FITT 3",
+        "title": "Physical Activities towards Health and Fitness I",
+        "year": 2,
+        "semester": 1,
+        "source_row": 51,
+        "source_credits": 2,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "GNED 08",
+        "display_code": "GNED 08",
+        "title": "Understanding the Self",
+        "year": 2,
+        "semester": 2,
+        "source_row": 55,
+        "source_credits": 3,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "DCIT 25",
+        "display_code": "DCIT 25",
+        "title": "Data Structures and Algorithms",
+        "year": 2,
+        "semester": 2,
+        "source_row": 56,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 50"
+      },
+      {
+        "code": "ITEC 60",
+        "display_code": "ITEC 60",
+        "title": "Integrated Programming and Technologies 1",
+        "year": 2,
+        "semester": 2,
+        "source_row": 57,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 50 & ITEC 55"
+      },
+      {
+        "code": "ITEC 65",
+        "display_code": "ITEC 65",
+        "title": "Open Source Technology",
+        "year": 2,
+        "semester": 2,
+        "source_row": 59,
+        "source_credits": 3,
+        "source_prerequisite": "2nd Year Standing"
+      },
+      {
+        "code": "DCIT 55",
+        "display_code": "DCIT 55",
+        "title": "Advanced Database System",
+        "year": 2,
+        "semester": 2,
+        "source_row": 60,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 24"
+      },
+      {
+        "code": "ITEC 70",
+        "display_code": "ITEC 70",
+        "title": "Multimedia Systems",
+        "year": 2,
+        "semester": 2,
+        "source_row": 61,
+        "source_credits": 3,
+        "source_prerequisite": "2nd Year Standing"
+      },
+      {
+        "code": "PATHFIT 4",
+        "display_code": "FITT 4",
+        "title": "Physical Activities towards Health and Fitness II",
+        "year": 2,
+        "semester": 2,
+        "source_row": 62,
+        "source_credits": 2,
+        "source_prerequisite": ""
+      },
+      {
+        "code": "STAT 2",
+        "display_code": "STAT 2",
+        "title": "Applied Statistics",
+        "year": 2,
+        "semester": 3,
+        "source_row": 66,
+        "source_credits": 3,
+        "source_prerequisite": "2nd Year Standing"
+      },
+      {
+        "code": "ITEC 75",
+        "display_code": "ITEC 75",
+        "title": "System Integration and Architecture 1",
+        "year": 2,
+        "semester": 3,
+        "source_row": 67,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 60"
+      },
+      {
+        "code": "ITEC 80",
+        "display_code": "ITEC 80",
+        "title": "Introduction to Human Computer Interaction",
+        "year": 3,
+        "semester": 1,
+        "source_row": 72,
+        "source_credits": 3,
+        "source_prerequisite": "3rdYear Standing"
+      },
+      {
+        "code": "ITEC 85",
+        "display_code": "ITEC 85",
+        "title": "Information Assurance and Security 1",
+        "year": 3,
+        "semester": 1,
+        "source_row": 73,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 75"
+      },
+      {
+        "code": "ITEC 90",
+        "display_code": "ITEC 90",
+        "title": "Network Fundamentals",
+        "year": 3,
+        "semester": 1,
+        "source_row": 74,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 55"
+      },
+      {
+        "code": "INSY 55",
+        "display_code": "INSY 55",
+        "title": "System Analysis and Design",
+        "year": 3,
+        "semester": 1,
+        "source_row": 75,
+        "source_credits": 3,
+        "source_prerequisite": "3rd Year Standing"
+      },
+      {
+        "code": "DCIT 26",
+        "display_code": "DCIT 26",
+        "title": "Application Development and Emerging Technologies",
+        "year": 3,
+        "semester": 1,
+        "source_row": 76,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 55"
+      },
+      {
+        "code": "DCIT 60",
+        "display_code": "DCIT 60",
+        "title": "Methods of Research",
+        "year": 3,
+        "semester": 1,
+        "source_row": 77,
+        "source_credits": 3,
+        "source_prerequisite": "3rd Year Standing"
+      },
+      {
+        "code": "GNED 09",
+        "display_code": "GNED 09",
+        "title": "Rizal: Life, Works, and Writings",
+        "year": 3,
+        "semester": 2,
+        "source_row": 81,
+        "source_credits": 3,
+        "source_prerequisite": "GNED 4"
+      },
+      {
+        "code": "ITEC 95",
+        "display_code": "ITEC 95",
+        "title": "Quantitative Methods (Modeling & Simulation)",
+        "year": 3,
+        "semester": 2,
+        "source_row": 82,
+        "source_credits": 3,
+        "source_prerequisite": "COSC 50& STAT 2"
+      },
+      {
+        "code": "ITEC 101",
+        "display_code": "ITEC 101",
+        "title": "IT ELECTIVE 1 (Human Computer Interaction 2)",
+        "year": 3,
+        "semester": 2,
+        "source_row": 83,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 80"
+      },
+      {
+        "code": "ITEC 106",
+        "display_code": "ITEC 106",
+        "title": "IT ELECTIVE 2 (Web System and Technologies 2)",
+        "year": 3,
+        "semester": 2,
+        "source_row": 84,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 50"
+      },
+      {
+        "code": "ITEC 100",
+        "display_code": "ITEC 100",
+        "title": "Information Assurance and Security 2",
+        "year": 3,
+        "semester": 2,
+        "source_row": 85,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 85"
+      },
+      {
+        "code": "ITEC 105",
+        "display_code": "ITEC 105",
+        "title": "Network Management",
+        "year": 3,
+        "semester": 2,
+        "source_row": 86,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 90"
+      },
+      {
+        "code": "ITEC 200A",
+        "display_code": "ITEC 200A",
+        "title": "Capstone Project and Research 1",
+        "year": 3,
+        "semester": 2,
+        "source_row": 87,
+        "source_credits": 3,
+        "source_prerequisite": "DCIT 60, DCIT 26, ITEC 85, 70% total units taken"
+      },
+      {
+        "code": "DCIT 65",
+        "display_code": "DCIT 65",
+        "title": "Social and Professional Issues",
+        "year": 4,
+        "semester": 1,
+        "source_row": 93,
+        "source_credits": 3,
+        "source_prerequisite": "3rd Year Standing"
+      },
+      {
+        "code": "ITEC 111",
+        "display_code": "ITEC 111",
+        "title": "IT ELECTIVE 3 (Integrated Programming and Technologies 2)",
+        "year": 4,
+        "semester": 1,
+        "source_row": 94,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 60"
+      },
+      {
+        "code": "ITEC 116",
+        "display_code": "ITEC 116",
+        "title": "IT ELECTIVE 4 (Systems Integration and Architecture 2)",
+        "year": 4,
+        "semester": 1,
+        "source_row": 95,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 75"
+      },
+      {
+        "code": "ITEC 110",
+        "display_code": "ITEC 110",
+        "title": "Systems Administration and Maintenance",
+        "year": 4,
+        "semester": 1,
+        "source_row": 96,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 100"
+      },
+      {
+        "code": "ITEC 200B",
+        "display_code": "ITEC 200B",
+        "title": "Capstone Project and Research 2",
+        "year": 4,
+        "semester": 1,
+        "source_row": 97,
+        "source_credits": 3,
+        "source_prerequisite": "ITEC 200A"
+      },
+      {
+        "code": "ITEC 199",
+        "display_code": "ITEC 199",
+        "title": "Practicum (minimum 486 hours)",
+        "year": 4,
+        "semester": 2,
+        "source_row": 101,
+        "source_credits": 6,
+        "source_prerequisite": "DCIT 26, ITEC 85, 70% total units taken"
+      }
+    ]
+  }
+]

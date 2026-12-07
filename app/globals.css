@@ -1,113 +1,207 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   color-scheme: light;
-  font-family: "Segoe UI", system-ui, sans-serif;
-  color: #15243c;
-  background: #f5f7fb;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --border: #eef2f7;
+  --text: #111827;
+  --muted: #6b7280;
+  --primary: #2563eb;
+  --primary-light: #eff6ff;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-button, input { font: inherit; }
-
-.sign-in-layout {
-  display: grid;
-  grid-template-columns: minmax(15rem, .95fr) minmax(22rem, 1.05fr);
-  min-height: 100svh;
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.brand-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: clamp(2rem, 7vw, 6rem);
-  color: #fff;
-  background: radial-gradient(ellipse at bottom right, #15407b, transparent 68%), #0e2547;
+/* Screen-only palette keeps A4 documents white when printing in either theme. */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --surface: #142033;
+    --text: #e5edf8;
+    --muted: #a9b8cc;
+    --border: #334155;
+  }
+  html[data-theme="dark"] :is(.bg-white, .bg-white\/95, dialog) { background-color: #142033; }
+  html[data-theme="dark"] .bg-slate-50 { background-color: #0b1220; }
+  html[data-theme="dark"] :is(.bg-slate-100, .bg-slate-200) { background-color: #243247; }
+  html[data-theme="dark"] :is(.text-slate-900, .text-slate-800, .text-slate-700) { color: #e5edf8; }
+  html[data-theme="dark"] :is(.text-slate-600, .text-slate-500, .text-slate-400) { color: #adbed4; }
+  html[data-theme="dark"] :is(*, ::before, ::after) { border-color: #334155; }
+  html[data-theme="dark"] :is(input, select, textarea) { background-color: #0f1a2b; color: #e5edf8; }
+  html[data-theme="dark"] :is(input, textarea)::placeholder { color: #92a6bf; }
+  html[data-theme="dark"] :is(.bg-blue-50, .bg-blue-100) { background-color: #182f51; }
+  html[data-theme="dark"] :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900) { color: #93c5fd; }
+  html[data-theme="dark"] :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100) { background-color: #382d19; }
+  html[data-theme="dark"] :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-800) { color: #fcd77a; }
+  html[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100) { background-color: #11392f; }
+  html[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-700, .text-green-800) { color: #86efc2; }
+  html[data-theme="dark"] :is(.bg-rose-50, .bg-rose-100, .bg-red-50, .bg-red-100) { background-color: #412334; }
+  html[data-theme="dark"] :is(.text-rose-600, .text-rose-700, .text-red-600, .text-red-700) { color: #fda4af; }
+  html[data-theme="dark"] :is(.hover\:bg-slate-50, .hover\:bg-slate-100):hover { background-color: #243247; }
+  html[data-theme="dark"] .hover\:text-slate-900:hover { color: #fff; }
+  html[data-theme="dark"] .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
 }
 
-.brand-symbol {
-  display: inline-grid;
-  place-items: center;
-  width: 2.8rem;
-  height: 2.8rem;
-  border-radius: .75rem;
-  background: #235bd0;
-  color: white;
-  font-size: 1.45rem;
-  font-weight: 750;
+@keyframes toast-slide-in {
+  from { opacity: 0; transform: translateX(2rem); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.brand-name {
+@keyframes toast-countdown {
+  to { transform: scaleX(0); }
+}
+
+.success-toast {
+  animation: toast-slide-in 220ms ease-out;
+}
+
+.success-toast-countdown {
+  animation: toast-countdown 5s linear both;
+}
+
+.success-toast:hover .success-toast-countdown,
+.success-toast:focus-within .success-toast-countdown {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success-toast {
+    animation: none;
+  }
+}
+
+@page student-profile {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+.student-profile-sheet[data-print-layout] {
+  display: flow-root;
+  width: calc(190mm / var(--profile-print-scale, 1));
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #172033;
+  font-size: 9pt;
+  line-height: 1.24;
+  zoom: var(--profile-print-scale, 1);
+}
+
+.student-profile-sheet[data-print-layout] > header {
+  flex-wrap: nowrap;
+  gap: 4mm;
+  margin-bottom: 3mm;
+  padding-bottom: 2mm;
+}
+
+.student-profile-sheet[data-print-layout] > header :is(p, h2) {
+  margin-top: 0.75mm;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.student-profile-sheet[data-print-layout] > header h2 {
+  margin-bottom: 1mm;
+  font-size: 15pt;
+}
+
+.student-profile-sheet[data-print-layout] > header img {
+  width: 23mm;
+  height: 23mm;
+  flex-shrink: 0;
+}
+
+.student-profile-sheet[data-print-layout] .student-profile-group {
+  margin-bottom: 2.5mm;
+}
+
+.student-profile-sheet[data-print-layout] .student-profile-group h3 {
+  padding: 1mm 1.5mm;
+  border-bottom: 1px solid #cbd5e1;
+  border-radius: 0;
+  font-size: 9pt;
+  line-height: inherit;
+  break-after: avoid;
+}
+
+.student-profile-sheet[data-print-layout] dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 0.75mm;
+}
+
+.student-profile-sheet[data-print-layout] dl:has([data-profile-field="elementary_school"], [data-profile-field="reference_1_name"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-profile-sheet[data-print-layout] [data-profile-field] {
+  padding: 1mm 1.5mm;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0;
+  break-inside: avoid;
+}
+
+.student-profile-sheet[data-print-layout] [data-profile-field="email"],
+.student-profile-sheet[data-print-layout] [data-profile-field="program_id"],
+.student-profile-sheet[data-print-layout] [data-profile-field="permanent_address"],
+.student-profile-sheet[data-print-layout] [data-profile-field="emergency_contact_address"] {
+  grid-column: span 2;
+}
+
+.student-profile-sheet[data-print-layout] [data-profile-field="special_skills"] {
+  grid-column: 1 / -1;
+}
+
+.student-profile-sheet[data-print-layout] :is(dt, dd) {
   margin: 0;
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  letter-spacing: -.05em;
-  line-height: 1;
-  font-weight: 700;
+  line-height: inherit;
 }
 
-.brand-description { color: #d6e5ff; margin: .9rem 0 0; }
-
-.sign-in-panel { display: grid; place-items: center; padding: 2rem; background: #fff; }
-.sign-in-content { width: min(100%, 24rem); }
-
-.environment-label {
-  margin: 0 0 .8rem;
-  color: #2553a5;
-  font-size: .875rem;
-  font-weight: 650;
+.student-profile-sheet[data-print-layout] dt {
+  font-size: 8pt;
 }
 
-h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.04em; line-height: 1.1; }
-.supporting-text { margin: .8rem 0 0; color: #4b5c74; line-height: 1.5; }
-.sign-in-form { display: grid; gap: .65rem; margin-top: 2rem; }
-.sign-in-form label { font-size: .9375rem; font-weight: 650; }
-
-.sign-in-form input {
-  width: 100%;
-  min-height: 3rem;
-  padding: .6rem .8rem;
-  color: #15243c;
-  border: 1px solid #9aa9c0;
-  border-radius: .55rem;
-  margin-bottom: .55rem;
-  background: #fff;
+.student-profile-sheet[data-print-layout] dd {
+  font-size: 9pt;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.primary-button, .secondary-button {
-  min-height: 2.85rem;
-  padding: .55rem 1rem;
-  border-radius: .55rem;
-  border: 1px solid transparent;
-  cursor: pointer;
-  font-weight: 660;
+.student-profile-sheet[data-print-layout] .student-profile-files {
+  display: none;
 }
 
-.primary-button { background: #235bd0; color: #fff; }
-.primary-button:hover { background: #194bab; }
-.secondary-button { background: #fff; color: #234a95; border-color: #9aa9c0; }
-.secondary-button:hover { background: #edf3ff; }
-button:disabled { opacity: .65; cursor: wait; }
-:is(button, input):focus-visible { outline: 3px solid #376cdc; outline-offset: 3px; }
-.form-error { margin: .25rem 0; color: #a71938; line-height: 1.45; }
+@media print {
+  body:has(.student-profile-sheet) {
+    background: white;
+  }
 
-.dashboard-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem clamp(1rem, 6vw, 4rem);
-  border-bottom: 1px solid #d3dcea;
-  background: #fff;
+  .student-profile-sheet {
+    page: student-profile;
+  }
 }
 
-.dashboard-brand { display: flex; align-items: center; gap: .7rem; font-weight: 720; }
-.account-action { text-align: right; }
-.dashboard-content { max-width: 70rem; margin: 0 auto; padding: clamp(2rem, 8vw, 6rem) 1.5rem; }
-
-@media (max-width: 700px) {
-  .sign-in-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .brand-panel { flex-direction: row; align-items: center; justify-content: flex-start; gap: 1rem; padding: 1.5rem; }
-  .brand-name { font-size: 1.75rem; }
-  .brand-description { margin-top: .3rem; }
-  .sign-in-panel { align-items: start; padding: 2.5rem 1.25rem; }
+.attendance-report-print,.student-schedule-print {display:none;}
+@media print {
+ @page atlasattendance { size:A4 landscape; margin:10mm; }
+ html:has(.attendance-report-print),body:has(.attendance-report-print),html:has(.student-schedule-print),body:has(.student-schedule-print) {width:auto!important;}
+ body:has(.attendance-report-print) *,body:has(.student-schedule-print) * {visibility:hidden!important;}
+ .attendance-report-print,.attendance-report-print *,.student-schedule-print,.student-schedule-print * {visibility:visible!important;}
+ .attendance-report-print,.student-schedule-print {display:block!important;position:absolute;inset:0;width:100%;page:atlasattendance;color:#111827;font:9pt Arial,sans-serif;}
+ .attendance-report-print h1,.student-schedule-print h1 {font-size:16pt;margin:0 0 3mm;}
+ .attendance-report-print table,.student-schedule-print table {width:100%;border-collapse:collapse;margin-top:4mm;table-layout:fixed;}
+ .attendance-report-print th,.attendance-report-print td,.student-schedule-print th,.student-schedule-print td {border:1px solid #cbd5e1;padding:1.5mm;text-align:left;overflow-wrap:anywhere;vertical-align:top;}
+ .attendance-report-print thead,.student-schedule-print thead {display:table-header-group;}
+ .attendance-report-print tr,.student-schedule-print tr {break-inside:avoid;}
+ .attendance-print-footer,.attendance-print-subtitle {font-size:8pt;color:#64748b;}
 }

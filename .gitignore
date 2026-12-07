@@ -1,6 +1,8 @@
 node_modules/
 .next/
+.next-validation/
 backend/.sessions/
+backend/.application-uploads/
 *.tsbuildinfo
 *.log
 .env*

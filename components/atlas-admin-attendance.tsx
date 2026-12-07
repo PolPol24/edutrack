@@ -1,0 +1,72 @@
+"use client";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AlertTriangle, CalendarDays, Monitor, RefreshCw, ScanFace } from "lucide-react";
+import Sidebar from "@/components/Sidebar";
+import ActionConfirmation from "@/components/ActionConfirmation";
+import OfferingScheduleEditor from "@/components/OfferingScheduleEditor";
+import { displayDay, displayTime, scheduleDays, type Offering, type Room, type ScheduleMeeting } from "@/lib/scheduling-ui";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
+import { apiRequest } from "@/lib/attendance-api";
+
+type Session = { session_id: number; session_date: string; starts_at: string; ends_at: string; attendance_deadline: string; session_status: string; room: string; course_code: string; section_code: string; checked_in: number };
+type Settings = { grace_minutes: number; attendance_window_minutes: number; face_similarity_threshold: number; face_quality_threshold: number };
+type Kiosk = { kiosk_id: number; kiosk_name: string; room: string; kiosk_status: string };
+type AdminData = { offerings: Offering[]; meetings: ScheduleMeeting[]; rooms: Room[]; kiosks: Kiosk[]; sessions: Session[]; settings: Settings };
+const input = "mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm";
+
+export default function AttendanceAdminPage() {
+  const scheduleView = usePathname() === "/admin/schedule";
+  const [data, setData] = useState<AdminData | null>(null); const [settings, setSettings] = useState<Settings | null>(null);
+  const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false); const [refreshing, setRefreshing] = useState(false);
+  const [updated, setUpdated] = useState<Date | null>(null); const [query, setQuery] = useState(""); const [day, setDay] = useState(""); const [room, setRoom] = useState("");
+  const [selected, setSelected] = useState<{ id: number; request: number }>(); const [closing, setClosing] = useState<Session | null>(null);
+  const load = useCallback(async () => {
+    try { const result = await apiRequest<AdminData>("attendance_admin", { cache: "no-store" }); setData(result); setSettings(current => current ?? result.settings); setUpdated(new Date()); setError(""); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load attendance."); throw cause; }
+  }, []);
+  useEffect(() => { void load().catch(() => {}); }, [load]);
+  useLiveRefresh(load, 15000, !busy && !closing);
+  async function refresh() { setRefreshing(true); try { await load(); } catch {} finally { setRefreshing(false); } }
+  async function saveRules(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try { await apiRequest("attendance_admin", { method: "POST", body: JSON.stringify({ type: "settings", ...settings }) }); setMessage("Attendance rules saved. Existing sessions retain their grace period; new sessions use the updated rules."); await load(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save rules."); } finally { setBusy(false); }
+  }
+  async function setSession(session: Session, status: string) {
+    setBusy(true); setError("");
+    try { await apiRequest("attendance_admin", { method: "PATCH", body: JSON.stringify({ session_id: session.session_id, session_status: status }) }); setClosing(null); setMessage(`Attendance ${status === "active" ? "resumed" : status}.`); await load(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update session."); } finally { setBusy(false); }
+  }
+  const byId = new Map(data?.offerings.map(o => [Number(o.offering_id), o]));
+  const published = data?.offerings.filter(o => Number(o.schedule_published)) ?? [];
+  const scheduled = (data?.meetings ?? []).filter(m => Number(byId.get(Number(m.offering_id))?.schedule_published));
+  const filtered = scheduled.filter(m => (!day || day === m.day_of_week) && (!room || room === m.room) && `${byId.get(Number(m.offering_id))?.course_code} ${byId.get(Number(m.offering_id))?.course_title} ${byId.get(Number(m.offering_id))?.section_code} ${byId.get(Number(m.offering_id))?.instructor_name}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => scheduleDays.indexOf(a.day_of_week as typeof scheduleDays[number]) - scheduleDays.indexOf(b.day_of_week as typeof scheduleDays[number]) || a.start_time.localeCompare(b.start_time));
+  const pending = (data?.offerings.length ?? 0) - published.length;
+  const missing = data?.offerings.filter(o => o.lecture_minutes == null || o.laboratory_minutes == null).length ?? 0;
+  return <div className="flex min-h-screen bg-slate-50"><Sidebar role="admin" /><main className="min-w-0 flex-1 p-5 pb-24 sm:p-8 lg:ml-64"><div className="mx-auto max-w-7xl">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-medium text-blue-600">Attendance administration</p><h1 className="mt-1 text-2xl font-bold">{scheduleView ? "Class Schedules" : "Attendance"}</h1><p className="mt-2 text-sm text-slate-500">Manage offering schedules, classroom devices, and attendance windows.</p></div><button disabled={refreshing || busy} onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"><RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button></header>
+    <div className="mb-5 flex flex-wrap gap-2"><Link href={scheduleView ? "/admin/attendance" : "/admin/schedule"} className="rounded-lg border bg-white px-4 py-2 text-sm text-blue-700">{scheduleView ? "Attendance" : "Class Schedules"}</Link><Link href="/admin/rooms" className="rounded-lg border bg-white px-4 py-2 text-sm text-blue-700">Rooms</Link></div>
+    {error && <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}{!data && <button onClick={() => void refresh()} className="ml-2 underline">Try again</button>}</p>}{message && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+    {!data && !error && <p role="status" className="rounded-xl border bg-white p-8 text-slate-500">Loading schedules, rooms, and attendance devices…</p>}
+    {data && <>
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Published offerings", published.length, CalendarDays], ["Awaiting publication", pending, AlertTriangle], ["Active kiosks", data.kiosks.filter(k => k.kiosk_status === "active").length, Monitor], ["Open attendance sessions", data.sessions.filter(s => s.session_status !== "closed").length, ScanFace]].map(([label, value, Icon]) => { const Symbol = Icon as typeof CalendarDays; return <div key={String(label)} className="rounded-xl border bg-white p-4"><Symbol size={18} className="mb-2 text-blue-600" /><p className="text-xs text-slate-500">{String(label)}</p><p className="mt-1 text-2xl font-bold">{Number(value)}</p></div>; })}</div>
+      {(pending > 0 || !data.rooms.length) && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-semibold">Setup remaining</p><ul className="mt-2 list-disc space-y-1 pl-5">{!data.rooms.length && <li><Link href="/admin/rooms" className="underline">Add rooms</Link> and identify the laboratories.</li>}{pending > 0 && <li>{pending} offering(s) need a complete, validated weekly schedule before kiosks can use them.</li>}{missing > 0 && <li>{missing} offering(s) have missing or invalid checklist hours that need registrar clarification.</li>}</ul></div>}
+      {scheduleView && <>
+      <OfferingScheduleEditor offerings={data.offerings} meetings={data.meetings} rooms={data.rooms} onSaved={load} selectedId={selected?.id} selectionVersion={selected?.request} />
+      <section className="mb-6 overflow-hidden rounded-2xl border bg-white"><div className="p-5"><h2 className="font-semibold">Published weekly sessions</h2><div className="mt-3 grid gap-3 sm:grid-cols-3"><label className="text-xs text-slate-600">Search course, section or instructor<input value={query} onChange={e => setQuery(e.target.value)} className={input} /></label><label className="text-xs text-slate-600">Filter by day<select value={day} onChange={e => setDay(e.target.value)} className={input}><option value="">All days</option>{scheduleDays.map(d => <option key={d} value={d}>{displayDay(d)}</option>)}</select></label><label className="text-xs text-slate-600">Filter by room<select value={room} onChange={e => setRoom(e.target.value)} className={input}><option value="">All rooms</option>{data.rooms.map(r => <option key={r.room_id}>{r.room_number}</option>)}</select></label></div></div><div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr>{["Course / section", "Session", "Day", "Time", "Room", "Instructor", ""].map((h, i) => <th key={i} className="px-4 py-3">{h}</th>)}</tr></thead><tbody>{filtered.map((m, i) => { const o = byId.get(Number(m.offering_id))!; return <tr key={m.meeting_id ?? i} className="border-t"><td className="p-4"><p className="font-medium">{o.course_code} · {o.section_code}</p><p className="text-xs text-slate-500">{o.course_title}</p></td><td className="p-4 capitalize">{m.session_type}</td><td className="p-4">{displayDay(m.day_of_week)}</td><td className="whitespace-nowrap p-4">{displayTime(m.start_time)}–{displayTime(m.end_time)}</td><td className="p-4">{m.room}</td><td className="p-4">{o.instructor_name}</td><td className="p-4"><button onClick={() => { setSelected(current => ({ id: Number(m.offering_id), request: (current?.request ?? 0) + 1 })); document.getElementById("offering-schedule-editor")?.scrollIntoView({ behavior: "smooth" }); }} className="text-blue-700">Edit offering</button></td></tr>; })}</tbody></table></div>{!filtered.length && <p className="p-6 text-center text-sm text-slate-500">{scheduled.length ? "No sessions match these filters." : "No published sessions yet. Use the editor to publish a complete offering schedule."}</p>}</section>
+      </>}
+      {!scheduleView && <>
+      <div className="max-w-2xl">
+        {settings && <form onSubmit={saveRules} className="rounded-2xl border bg-white p-5"><h2 className="font-semibold">Attendance rules</h2><p className="mt-2 text-xs leading-5 text-slate-500">Attendance closes at the earlier of the configured window or class end. A higher match threshold makes CompreFace matching stricter.</p><fieldset disabled={busy}>{([
+          ["grace_minutes", "Grace period (minutes)", 0, 60, 1], ["attendance_window_minutes", "Attendance window (minutes)", 15, 480, 1], ["face_similarity_threshold", "CompreFace match threshold", .3, .9, .01], ["face_quality_threshold", "Liveness confidence", .4, .95, .01],
+        ] as const).map(([key, label, min, max, step]) => <label key={key} className="mt-3 block text-sm">{label}<input required type="number" min={min} max={max} step={step} value={settings[key]} onChange={e => setSettings({ ...settings, [key]: Number(e.target.value) })} className={input} /></label>)}<button disabled={busy} className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">{busy ? "Saving…" : "Save rules"}</button></fieldset></form>}
+      </div>
+      <section className="mt-6 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Attendance sessions</h2><p className="mt-1 text-sm text-slate-500">Created automatically from published offering schedules. Updates every 15 seconds.</p><div className="mt-3 divide-y">{data.sessions.map(s => <div key={s.session_id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="font-medium">{s.course_code} · {s.section_code} · {s.room}</p><p className="mt-1 text-sm text-slate-500">{s.session_date} · {displayTime(s.starts_at)}–{displayTime(s.ends_at)} · {s.checked_in} checked in</p><p className="text-xs text-slate-500">Check-in closes {displayTime(s.attendance_deadline)}</p></div><div className="flex flex-wrap items-center gap-3"><span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${s.session_status === "active" ? "bg-emerald-50 text-emerald-800" : s.session_status === "paused" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{s.session_status}</span>{s.session_status !== "closed" && <><button disabled={busy} onClick={() => void setSession(s, s.session_status === "paused" ? "active" : "paused")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{s.session_status === "paused" ? "Resume" : "Pause"}</button><button disabled={busy} onClick={() => { setClosing(s); setError(""); }} className="text-sm text-rose-700">Close</button></>}</div></div>)}</div>{!data.sessions.length && <p className="py-8 text-center text-sm text-slate-500">No sessions yet. An authorized room kiosk starts attendance when its scheduled class begins.</p>}</section>
+      </>}
+      <p className="mt-4 text-xs text-slate-400">{updated ? `Last synchronized ${updated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Waiting for synchronization"}</p>
+    </>}
+    <ActionConfirmation open={!!closing} title="Close this attendance session?" description="Students will no longer be able to check in for this session. Existing attendance records remain available." confirmLabel="Close session" danger busy={busy} error={error} onCancel={() => { setClosing(null); setError(""); }} onConfirm={async () => { if (closing) await setSession(closing, "closed"); }} />
+  </div></main></div>;
+}

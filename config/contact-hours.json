@@ -1,0 +1,1092 @@
+[
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 02",
+    "course_title": "Ethics",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D23:E23"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 05",
+    "course_title": "Purposive Communication",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D24:E24"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 11",
+    "course_title": "KontesktwalisadongKomunikasyonsa Filipino",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D25:E25"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 50",
+    "course_title": "Discrete Structures I",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D26:E26"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 21",
+    "course_title": "Introduction to Computing",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D27:E27"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 22",
+    "course_title": "Computer Programming I",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": 6,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 360,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D28:E28"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "FITT 1",
+    "course_title": "Movement Enhancement",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D29:E29"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "NSTP 1",
+    "course_title": "National Service Training Program 1",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D30:E30"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "CVSU 101",
+    "course_title": "Institutional Orientation (non-credit)",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D31:E31"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 01",
+    "course_title": "Art Appreciation",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D38:E38"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 03",
+    "course_title": "Mathematics in the Modern World",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D39:E39"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 06",
+    "course_title": "Science, Technology and Society",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D40:E40"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 12",
+    "course_title": "Dalumat Ng/Sa Filipino",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D41:E41"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 23",
+    "course_title": "Computer Programming II",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": 2,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 120,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D42:E42"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "ITEC 50",
+    "course_title": "Web Systems and Technologies",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 1,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 60,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D43:E43"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "FITT 2",
+    "course_title": "Fitness Exercises",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D44:E44"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "NSTP 2",
+    "course_title": "National Service Training Program 2",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D45:E45"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 04",
+    "course_title": "MgaBabasahinHinggilsaKasaysayan ng Pilipinas",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D53:E53"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "MATH 1",
+    "course_title": "Analytic Geometry",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D54:E54"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 55",
+    "course_title": "Discrete Structures II",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D55:E55"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 60",
+    "course_title": "Digital Logic Design",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D56:E56"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 50",
+    "course_title": "Object Oriented Programming",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D57:E57"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 24",
+    "course_title": "Information Management",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D58:E58"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "INSY 50",
+    "course_title": "Fundamentals of Information Systems",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D59:E59"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "FITT 3",
+    "course_title": "Physical Activities towards Health and Fitness 1",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D60:E60"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 08",
+    "course_title": "Understanding the Self",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D67:E67"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 14",
+    "course_title": "PanitikangPanlipunan",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D68:E68"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "MATH 2",
+    "course_title": "Calculus",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D69:E69"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 65",
+    "course_title": "Architecture and Organization",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D70:E70"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 70",
+    "course_title": "Software Engineering I",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D71:E71"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 25",
+    "course_title": "Data Structures and Algorithms",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D72:E72"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 55",
+    "course_title": "Advanced Database Management System",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D73:E73"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "FITT 4",
+    "course_title": "Physical Activities towards Health and Fitness 2",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D74:E74"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "MATH 3",
+    "course_title": "Linear Algebra",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D82:E82"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 75",
+    "course_title": "Software Engineering II",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D83:E83"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 80",
+    "course_title": "Operating Systems",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D84:E84"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 85",
+    "course_title": "Networks and Communication",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D85:E85"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 101",
+    "course_title": "CS Elective 1 (Computer Graphics and Visual Computing)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D86:E86"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 26",
+    "course_title": "Applications Dev't and Emerging Technologies",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D87:E87"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 65",
+    "course_title": "Social and Professional Issues",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D88:E88"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 09",
+    "course_title": "Life and Works of Rizal",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D95:E95"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "MATH 4",
+    "course_title": "Experimental Statistics",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D96:E96"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 106",
+    "course_title": "CS Elective 2 (Introduction to Game Development)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D97:E97"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 90",
+    "course_title": "Design and Analysis of Algorithm",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D98:E98"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 95",
+    "course_title": "Programming Languages",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D99:E99"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "DCIT 60",
+    "course_title": "Methods of Research",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D100:E100"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "ITEC 85",
+    "course_title": "Information Assurance and Security",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D101:E101"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 199",
+    "course_title": "Practicum",
+    "source_lecture_hours": null,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D108:E108"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "ITEC 80",
+    "course_title": "Human Computer Interaction",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D116:E116"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 100",
+    "course_title": "Automata Theory and Formal Languages",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D117:E117"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 105",
+    "course_title": "Intelligent Systems",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D118:E118"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 111",
+    "course_title": "CS Elective 3 (Internet of Things)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D119:E119"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 200A",
+    "course_title": "Undergraduate Thesis I",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D120:E120"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 07",
+    "course_title": "The Contemporary World",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D127:E127"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "GNED 10",
+    "course_title": "Gender and Society",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D128:E128"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 110",
+    "course_title": "Numerical and Symbolic Computation",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D129:E129"
+  },
+  {
+    "program_code": "BSCS",
+    "course_code": "COSC 200B",
+    "course_title": "Undergraduate Thesis II",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 0,
+    "source_reference": "BSCS-CHECKLIST.xlsx:Sheet1!D130:E130"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 02",
+    "course_title": "Ethics",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D21:E21"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 05",
+    "course_title": "Purposive Communication",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D22:E22"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 10",
+    "course_title": "Kontekstwalisadong Komunikasyon sa Filipino",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D23:E23"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "COSC 50",
+    "course_title": "Discrete Structure",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D24:E24"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 21",
+    "course_title": "Introduction to Computing",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D25:E25"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 22",
+    "course_title": "Computer Programming 1",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": 6,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 360,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D26:E26"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "FITT 1",
+    "course_title": "Movement Enhancement",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D27:E27"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "NSTP 1",
+    "course_title": "National Service Training Program 1",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D28:E28"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "CVSU 101",
+    "course_title": "Institutional Orientation",
+    "source_lecture_hours": -1,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D29:E29"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 01",
+    "course_title": "Arts Appreciation",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D33:E33"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 06",
+    "course_title": "Science, Technology, and Society",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D34:E34"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 11",
+    "course_title": "Panitikang Panlipunan",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D35:E35"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GED 03",
+    "course_title": "Mathematics in the Modern World",
+    "source_lecture_hours": null,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D36:E36"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 23",
+    "course_title": "Computer Programming 2",
+    "source_lecture_hours": 1,
+    "source_laboratory_hours": 6,
+    "lecture_minutes": 60,
+    "laboratory_minutes": 360,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D37:E37"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 50",
+    "course_title": "Web System and Technologies 1 ",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D38:E38"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "FITT 2",
+    "course_title": "Fitness Exercise",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D39:E39"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "NSTP 2",
+    "course_title": "National Service Training Program 2",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D40:E40"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 04",
+    "course_title": "Mga Babasahin Hinggilsa Kasaysayan ng Pilipinas",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D45:E45"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 07",
+    "course_title": "The Contemporary World",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D46:E46"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 12",
+    "course_title": "Gender and Society",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D47:E47"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 55",
+    "course_title": "Platform Technologies",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D48:E48"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 24",
+    "course_title": "Information Management",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D49:E49"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 50",
+    "course_title": "Object Oriented Programming",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D50:E50"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "FITT 3",
+    "course_title": "Physical Activities towards Health and Fitness I",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D51:E51"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 08",
+    "course_title": "Understanding the Self",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D55:E55"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 25",
+    "course_title": "Data Structures and Algorithms",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D56:E56"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 60",
+    "course_title": "Integrated Programming and ",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D57:E57"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 65",
+    "course_title": "Open Source Technology",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D59:E59"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 55",
+    "course_title": "Advanced Database System",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D60:E60"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 70",
+    "course_title": "Multimedia Systems",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D61:E61"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "FITT 4",
+    "course_title": "Physical Activities towards Health and Fitness II",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D62:E62"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "STAT 2",
+    "course_title": "Applied Statistics",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": 0,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D66:E66"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 75",
+    "course_title": "System Integration and Architecture 1",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D67:E67"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 80",
+    "course_title": "Introduction to Human Computer Interaction",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D72:E72"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 85",
+    "course_title": "Information Assurance and Security 1",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D73:E73"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 90",
+    "course_title": "Network Fundamentals",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D74:E74"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "INSY 55",
+    "course_title": "System Analysis and Design",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D75:E75"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 26",
+    "course_title": "Application Development and Emerging Technologies",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D76:E76"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 60",
+    "course_title": "Methods of Research",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D77:E77"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "GNED 09",
+    "course_title": "Rizal: Life, Works, and Writings",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D81:E81"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 95",
+    "course_title": "Quantitative Methods (Modeling & Simulation)",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D82:E82"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 101",
+    "course_title": "IT ELECTIVE 1 (Human Computer Interaction 2)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D83:E83"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 106",
+    "course_title": "IT ELECTIVE 2 (Web System and Technologies 2)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D84:E84"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 100",
+    "course_title": "Information Assurance and Security 2",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D85:E85"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 105",
+    "course_title": "Network Management",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D86:E86"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 200A",
+    "course_title": "Capstone Project and Research 1",
+    "source_lecture_hours": null,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D87:E87"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "DCIT 65",
+    "course_title": "Social and Professional Issues",
+    "source_lecture_hours": 3,
+    "source_laboratory_hours": null,
+    "lecture_minutes": 180,
+    "laboratory_minutes": 0,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D93:E93"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 111",
+    "course_title": "IT ELECTIVE 3 (Integrated Programming and Technologies 2)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D94:E94"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 116",
+    "course_title": "IT ELECTIVE 4 (Systems Integration and Architecture 2)",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D95:E95"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 110",
+    "course_title": "Systems Administration and Maintenance",
+    "source_lecture_hours": 2,
+    "source_laboratory_hours": 3,
+    "lecture_minutes": 120,
+    "laboratory_minutes": 180,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D96:E96"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 200B",
+    "course_title": "Capstone Project and Research 2",
+    "source_lecture_hours": null,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D97:E97"
+  },
+  {
+    "program_code": "BSIT",
+    "course_code": "ITEC 199",
+    "course_title": "Practicum (minimum 486 hours)",
+    "source_lecture_hours": null,
+    "source_laboratory_hours": null,
+    "lecture_minutes": null,
+    "laboratory_minutes": null,
+    "source_reference": "BSIT-CHECKLIST.xlsx:Sheet1!D101:E101"
+  }
+]

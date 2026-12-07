@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../session_auth.php';
+require_once __DIR__.'/../attendance_rules.php';
+require_once __DIR__.'/../offering_schedules.php';
+require_once __DIR__.'/../face_recognition.php';
+$private=__DIR__.'/../attendance_local_config.php';
+$localConfig=is_file($private)?require $private:[];
+$localConfig['compreface_url']=getenv('EDUTRACK_COMPREFACE_URL')?:($localConfig['compreface_url']??'http://127.0.0.1:8000');
+$localConfig['compreface_api_key']=getenv('EDUTRACK_COMPREFACE_API_KEY')?:($localConfig['compreface_api_key']??'');
+function kiosk_authorize(array $body): void {
+    global $localConfig;
+    $hash=getenv('EDUTRACK_KIOSK_SECRET_HASH')?:($localConfig['kiosk_secret_hash']??'');
+    if (!$hash) throw new RequestFailure(503,'Configure the kiosk secret hash on the local Atlas server first.');
+    if (!password_verify((string)($body['configuration_key']??''),$hash)) throw new RequestFailure(403,'Invalid secret key. Kiosk configuration access denied.');
+}
+function local_device(): void { if (!in_array($_SERVER['REMOTE_ADDR']??'',['127.0.0.1','::1'],true)) throw new RequestFailure(403,'Attendance kiosks must run on localhost.'); }
+function lock_attendance(PDO $pdo): void { $pdo->beginTransaction(); $pdo->query('SELECT lock_id FROM scheduling_lock WHERE lock_id=1 FOR UPDATE')->fetch(); }
+function offering_meetings(PDO $pdo, array $offerings): array {
+    if (!$offerings) return [];
+    $ids=array_column($offerings,'offering_id'); $q=$pdo->prepare('SELECT * FROM class_meetings WHERE is_active=1 AND offering_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY day_of_week,start_time');
+    $q->execute($ids);return $q->fetchAll();
+}
+function finalize_attendance(PDO $pdo): void {
+    lock_attendance($pdo);
+    $q=$pdo->query("SELECT s.session_id,cm.offering_id FROM attendance_sessions s JOIN class_meetings cm ON cm.meeting_id=s.meeting_id WHERE s.attendance_deadline<=NOW() AND s.absences_finalized_at IS NULL");
+    foreach($q->fetchAll() as $row) {
+        $pdo->prepare("INSERT IGNORE INTO attendance_records(session_id,student_user_id,attendance_status,verification_method) SELECT ?,student_user_id,'absent','system' FROM enrollments WHERE offering_id=? AND status='approved'")->execute([$row['session_id'],$row['offering_id']]);
+        $pdo->prepare("UPDATE attendance_sessions SET session_status='closed',closed_at=COALESCE(closed_at,NOW()),absences_finalized_at=NOW() WHERE session_id=?")->execute([$row['session_id']]);
+    }
+    $pdo->commit();
+}
+function capture_images(array $body,bool $consent=false): array {
+    if ($consent && ($body['face_consent']??false)!==true) throw new RequestFailure(422,'Confirm consent before enrolling face images.');
+    $images=$body['face_images']??[];
+    if(!is_array($images)||count($images)<3||count($images)>5||($body['blink_confirmed']??false)!==true) throw new RequestFailure(422,'Center your face, blink when prompted, and capture three to five images.');
+    if((float)($body['face_real']??0)<.6||(float)($body['face_live']??0)<.6) throw new RequestFailure(422,'Improve lighting and blink again to confirm liveness.');
+    $result=[];
+    foreach($images as $image) {
+        if(!is_string($image)||!preg_match('~^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$~',$image,$m)) throw new RequestFailure(422,'Invalid face capture.');
+        $bytes=base64_decode($m[2],true);$info=$bytes===false?false:getimagesizefromstring($bytes);
+        if(!$info||strlen($bytes)>5*1024*1024||!in_array($info['mime'],['image/jpeg','image/png','image/webp'],true)) throw new RequestFailure(422,'Invalid image format.');
+        $result[]=['bytes'=>$bytes,'mime'=>$info['mime']];
+    } return $result;
+}
+function save_schedule(PDO $pdo,array $body): void {
+    lock_attendance($pdo);$id=(int)($body['offering_id']??0);
+    enrollment_settings($pdo);
+    $all=current_offerings($pdo);$target=null;foreach($all as $o) if((int)$o['offering_id']===$id)$target=$o;
+    if(!$target) throw new RequestFailure(404,'Choose an offering in the active semester.');
+    $allocation=$target;$allocation['source_reference']=$target['source_reference']??'official checklist';
+    $rows=validate_weekly_schedule($body['meetings']??[],$allocation,$pdo->query('SELECT room_number,is_laboratory FROM rooms')->fetchAll(PDO::FETCH_KEY_PAIR));
+    $name=trim((string)($body['instructor_name']??''));if($name===''||mb_strlen($name)>160) throw new RequestFailure(422,'Assign an instructor before publishing.');
+    $meta=array_column($all,null,'offering_id');
+    foreach(offering_meetings($pdo,$all) as $other) {
+        $o=$meta[$other['offering_id']];if((int)$o['offering_id']===$id||!$o['schedule_published'])continue;
+        foreach($rows as $row) {
+            if($other['day_of_week']!==$row['day_of_week']||$other['start_time']>=$row['end_time']||$other['end_time']<=$row['start_time'])continue;
+            if(strcasecmp($other['room'],$row['room'])===0)throw new RequestFailure(409,'Room conflict: another offering occupies this room.');
+            if(strcasecmp(trim($o['instructor_name']??''),$name)===0)throw new RequestFailure(409,'Instructor conflict: this instructor already teaches at that time.');
+            if($o['section_code']===$target['section_code'])throw new RequestFailure(409,'Section conflict: this section already attends another class.');
+        }
+    }
+    $ids=$pdo->prepare('SELECT meeting_id FROM class_meetings WHERE offering_id=?');$ids->execute([$id]);$existing=array_map('intval',$ids->fetchAll(PDO::FETCH_COLUMN));$seen=[];
+    foreach($rows as $row)if($row['meeting_id']) {if(!in_array($row['meeting_id'],$existing,true)||isset($seen[$row['meeting_id']]))throw new RequestFailure(422,'Invalid or duplicate meeting ID.');$seen[$row['meeting_id']]=true;}
+    $pdo->prepare('UPDATE class_meetings SET is_active=0 WHERE offering_id=?')->execute([$id]);
+    foreach($rows as $row) {
+        $values=[$row['day_of_week'],$row['start_time'],$row['end_time'],$row['room'],$row['session_type']];
+        if($row['meeting_id'])$pdo->prepare('UPDATE class_meetings SET day_of_week=?,start_time=?,end_time=?,room=?,session_type=?,is_active=1 WHERE meeting_id=?')->execute([...$values,$row['meeting_id']]);
+        else $pdo->prepare('INSERT INTO class_meetings(day_of_week,start_time,end_time,room,session_type,offering_id) VALUES(?,?,?,?,?,?)')->execute([...$values,$id]);
+    }
+    $pdo->prepare('UPDATE course_offerings SET instructor_name=?,schedule_published=1 WHERE offering_id=?')->execute([$name,$id]);
+    $pdo->prepare("UPDATE attendance_sessions s JOIN class_meetings cm ON cm.meeting_id=s.meeting_id SET s.session_status='closed',s.closed_at=NOW() WHERE cm.offering_id=? AND cm.is_active=0 AND s.session_status<>'closed'")->execute([$id]);
+    $pdo->prepare("UPDATE attendance_sessions s JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN attendance_settings cfg ON cfg.setting_id=1 SET s.starts_at=TIMESTAMP(s.session_date,cm.start_time),s.ends_at=TIMESTAMP(s.session_date,cm.end_time),s.attendance_deadline=LEAST(TIMESTAMP(s.session_date,cm.end_time),DATE_ADD(TIMESTAMP(s.session_date,cm.start_time),INTERVAL cfg.attendance_window_minutes MINUTE)) WHERE cm.offering_id=? AND cm.is_active=1 AND s.session_date=CURDATE() AND s.session_status<>'closed'")->execute([$id]);
+    $pdo->commit();
+}
+$pdo=null;
+try {
+    $pdo=rebuild_database();$pdo->exec("SET time_zone='+08:00'");
+    $action=$_GET['action']??'';$method=$_SERVER['REQUEST_METHOD']??'GET';$body=$method==='GET'?[]:request_json();
+    if($action==='kiosk_config') {
+        if($method!=='POST')throw new RequestFailure(405,'Use POST for kiosk configuration.');local_device();kiosk_authorize($body);
+        if(($body['operation']??'')==='unlock')respond(200,['rooms'=>$pdo->query('SELECT * FROM rooms ORDER BY room_number')->fetchAll()]);
+        $room=trim((string)($body['room']??''));$name=trim((string)($body['kiosk_name']??''));
+        if($name===''||mb_strlen($name)>120)throw new RequestFailure(422,'Provide a device name.');
+        lock_attendance($pdo);$q=$pdo->prepare('SELECT 1 FROM rooms WHERE room_number=?');$q->execute([$room]);if(!$q->fetchColumn())throw new RequestFailure(422,'Choose a registered room.');
+        $id=(int)($body['kiosk_id']??0);if(!$id){$q=$pdo->prepare('SELECT kiosk_id FROM attendance_kiosks WHERE room=?');$q->execute([$room]);$id=(int)$q->fetchColumn();}
+        $secret=bin2hex(random_bytes(32));
+        if($id) {$q=$pdo->prepare('SELECT 1 FROM attendance_kiosks WHERE kiosk_id=?');$q->execute([$id]);if(!$q->fetchColumn())throw new RequestFailure(404,'Kiosk not found.');$pdo->prepare("UPDATE attendance_kiosks SET room=?,kiosk_name=?,secret_hash=?,kiosk_status='active' WHERE kiosk_id=?")->execute([$room,$name,hash('sha256',$secret),$id]);}
+        else{$pdo->prepare('INSERT INTO attendance_kiosks(room,kiosk_name,secret_hash,created_by_user_id) VALUES(?,?,?,NULL)')->execute([$room,$name,hash('sha256',$secret)]);$id=(int)$pdo->lastInsertId();}
+        $pdo->commit();respond(200,['kiosk_id'=>$id,'secret'=>$secret,'room'=>$room]);
+    }
+    if($action==='kiosk_state') {
+        if($method!=='POST')throw new RequestFailure(405,'Use POST.');local_device();
+        $q=$pdo->prepare("SELECT * FROM attendance_kiosks WHERE kiosk_id=? AND kiosk_status='active'");$q->execute([(int)($body['kiosk_id']??0)]);$kiosk=$q->fetch();
+        if(!$kiosk||!hash_equals($kiosk['secret_hash'],hash('sha256',(string)($body['secret']??''))))throw new RequestFailure(401,'Kiosk authorization failed. Enter the secret key to authorize this device again.');
+        finalize_attendance($pdo);$now=new DateTimeImmutable('now',new DateTimeZone('Asia/Manila'));$meta=array_column(current_offerings($pdo),null,'offering_id');$live=null;$next=null;
+        foreach(offering_meetings($pdo,array_values($meta)) as $m){if(!$meta[$m['offering_id']]['schedule_published']||$m['room']!==$kiosk['room']||$m['day_of_week']!==strtolower($now->format('l')))continue;if($m['start_time']<=$now->format('H:i:s')&&$m['end_time']>$now->format('H:i:s'))$live=$m;elseif($m['start_time']>$now->format('H:i:s')&&(!$next||$m['start_time']<$next['start_time']))$next=$m;}
+        $payload=['server_time'=>$now->format(DATE_ATOM),'kiosk'=>['kiosk_name'=>$kiosk['kiosk_name'],'room'=>$kiosk['room']],'session'=>null,'next'=>$next?array_merge($meta[$next['offering_id']],['starts_at'=>$next['start_time']]):null];
+        if(!$live)respond(200,$payload);
+        $settings=$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch();$date=$now->format('Y-m-d');$start=new DateTimeImmutable($date.' '.$live['start_time'],new DateTimeZone('Asia/Manila'));$end=new DateTimeImmutable($date.' '.$live['end_time'],new DateTimeZone('Asia/Manila'));$deadline=min($end,$start->modify('+'.(int)$settings['attendance_window_minutes'].' minutes'));
+        lock_attendance($pdo);$pdo->prepare('INSERT IGNORE INTO attendance_sessions(meeting_id,kiosk_id,session_date,starts_at,ends_at,attendance_deadline,grace_minutes) VALUES(?,?,?,?,?,?,?)')->execute([$live['meeting_id'],$kiosk['kiosk_id'],$date,$start->format('Y-m-d H:i:s'),$end->format('Y-m-d H:i:s'),$deadline->format('Y-m-d H:i:s'),$settings['grace_minutes']]);
+        $q=$pdo->prepare('SELECT * FROM attendance_sessions WHERE meeting_id=? AND session_date=?');$q->execute([$live['meeting_id'],$date]);$session=$q->fetch();$pdo->commit();$checkin=null;
+        if(isset($body['face_images'])) {
+            $images=capture_images($body);
+            $q=$pdo->prepare("SELECT u.user_id,f.compreface_subject FROM enrollments e JOIN users u ON u.user_id=e.student_user_id AND u.account_status='active' JOIN compreface_student_faces f ON f.student_user_id=u.user_id AND f.template_status='active' WHERE e.offering_id=? AND e.status='approved'");$q->execute([$live['offering_id']]);$eligible=[];foreach($q->fetchAll() as $r)$eligible[$r['compreface_subject']]=(int)$r['user_id'];$best=null;$score=0;
+            foreach($images as $image)foreach(face_recognition_provider()->recognize($image,array_keys($eligible)) as $match)if(isset($eligible[$match['subject']])&&$match['similarity']>$score){$best=$eligible[$match['subject']];$score=$match['similarity'];}
+            if(!$best||$score<(float)$settings['face_similarity_threshold'])$checkin=['success'=>false,'message'=>'No matching enrolled student was found. Verify your face enrollment and classroom.'];
+            else {
+                lock_attendance($pdo);$time=new DateTimeImmutable('now',new DateTimeZone('Asia/Manila'));
+                $q=$pdo->prepare("SELECT 1 FROM class_meetings cm JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN enrollments e ON e.offering_id=co.offering_id AND e.student_user_id=? AND e.status='approved' JOIN attendance_kiosks k ON k.kiosk_id=? AND k.room=cm.room AND k.kiosk_status='active' JOIN compreface_student_faces f ON f.student_user_id=e.student_user_id AND f.template_status='active' WHERE cm.meeting_id=? AND cm.is_active=1 AND co.schedule_published=1 AND cm.day_of_week=? AND cm.start_time<=? AND cm.end_time>?");$q->execute([$best,$kiosk['kiosk_id'],$live['meeting_id'],strtolower($time->format('l')),$time->format('H:i:s'),$time->format('H:i:s')]);
+                $fresh=$pdo->prepare('SELECT * FROM attendance_sessions WHERE session_id=? FOR UPDATE');$fresh->execute([$session['session_id']]);$current=$fresh->fetch();
+                if(!$q->fetchColumn()||$current['session_status']!=='active'||$time->format('Y-m-d H:i:s')>=$current['attendance_deadline'])$checkin=['success'=>false,'message'=>'The room, enrollment, or check-in window changed. Please try again.'];
+                else{$status=$time<=$start->modify('+'.(int)$session['grace_minutes'].' minutes')?'present':'late';$insert=$pdo->prepare("INSERT IGNORE INTO attendance_records(session_id,student_user_id,attendance_status,verification_method,checked_in_at) VALUES(?,?,?,'face',?)");$insert->execute([$session['session_id'],$best,$status,$time->format('Y-m-d H:i:s')]);$checkin=['success'=>$insert->rowCount()===1,'message'=>$insert->rowCount()===1?'Attendance marked '.$status.'.':'Attendance has already been recorded for this class.'];}
+                $pdo->commit();
+            }
+        }
+        $q=$pdo->prepare("SELECT COUNT(*) FROM attendance_records WHERE session_id=? AND attendance_status IN ('present','late')");$q->execute([$session['session_id']]);$payload['session']=array_merge($meta[$live['offering_id']],['session_id'=>(int)$session['session_id'],'status'=>$session['session_status'],'starts_at'=>$session['starts_at'],'ends_at'=>$session['ends_at'],'attendance_deadline'=>$session['attendance_deadline'],'checked_in'=>(int)$q->fetchColumn()]);$payload['checkin']=$checkin;respond(200,$payload);
+    }
+    $user=require_atlas_role(['admin','registrar','student']);$role=$user['role'];$userId=(int)$user['user_id'];
+    if($action==='classroom_directory'||$action==='student_schedule') {
+        if($method!=='GET')throw new RequestFailure(405,'Schedules are read-only here.');
+        $offerings=current_offerings($pdo,$role==='student'?$userId:null);$byId=array_column($offerings,null,'offering_id');$rows=[];$seen=[];
+        foreach(offering_meetings($pdo,$offerings) as $m)if($byId[$m['offering_id']]['schedule_published']){$rows[]=array_merge($byId[$m['offering_id']],$m);$seen[$m['offering_id']]=true;}
+        foreach($offerings as $o)if(!isset($seen[$o['offering_id']]))$rows[]=array_merge($o,['day_of_week'=>null,'start_time'=>null,'end_time'=>null,'room'=>null,'session_type'=>null]);
+        if($action==='classroom_directory')respond(200,['rooms'=>$pdo->query('SELECT * FROM rooms ORDER BY room_number')->fetchAll(),'sessions'=>$rows]);
+        $term=$pdo->query("SELECT CASE semester WHEN 1 THEN '1st semester' WHEN 2 THEN '2nd semester' ELSE 'Midyear' END AS term_name,CONCAT(academic_year_start,'-',academic_year_start+1) AS year_label FROM academic_settings WHERE settings_id=1 AND academic_year_start IS NOT NULL AND semester IS NOT NULL")->fetch();respond(200,['term'=>$term?:null,'meetings'=>$rows]);
+    }
+    if($action==='student_face') {
+        if($role!=='student')throw new RequestFailure(403,'Student access required.');
+        if($method==='GET'){$q=$pdo->prepare("SELECT template_status,created_at,consent_at,'CompreFace local' AS model_version FROM compreface_student_faces WHERE student_user_id=?");$q->execute([$userId]);respond(200,['enrollment'=>$q->fetch()?:null]);}
+        if($method==='POST'){$images=capture_images($body,true);$subject='atlas-student-'.$userId.'-'.bin2hex(random_bytes(8));face_recognition_provider()->enroll($subject,$images);$q=$pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$old=$q->fetchColumn();try{$pdo->prepare("INSERT INTO compreface_student_faces(student_user_id,compreface_subject,consent_at) VALUES(?,?,NOW()) ON DUPLICATE KEY UPDATE compreface_subject=VALUES(compreface_subject),template_status='active',consent_at=NOW()")->execute([$userId,$subject]);}catch(Throwable $e){face_recognition_provider()->remove($subject);throw $e;}if($old)face_recognition_provider()->remove($old);respond(200,['message'=>'Face enrollment saved in local CompreFace.']);}
+        if($method==='DELETE'){$q=$pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$subject=$q->fetchColumn();if($subject)face_recognition_provider()->remove($subject);$pdo->prepare("UPDATE compreface_student_faces SET template_status='revoked' WHERE student_user_id=?")->execute([$userId]);respond(200,['message'=>'Face enrollment revoked.']);}
+        throw new RequestFailure(405,'Unsupported face enrollment action.');
+    }
+    if($action==='student_attendance'||$action==='registrar_attendance') {
+        if($action==='registrar_attendance'&&!in_array($role,['admin','registrar'],true))throw new RequestFailure(403,'Staff access required.');
+        if($method==='PATCH'&&$action==='registrar_attendance'){$reason=trim((string)($body['reason']??''));$status=$body['attendance_status']??'';if($reason===''||mb_strlen($reason)>500||!in_array($status,['present','late','absent','excused'],true))throw new RequestFailure(422,'Choose a status and provide a correction reason.');lock_attendance($pdo);$q=$pdo->prepare('SELECT attendance_status FROM attendance_records WHERE attendance_id=? FOR UPDATE');$q->execute([(int)($body['attendance_id']??0)]);$old=$q->fetchColumn();if(!$old)throw new RequestFailure(404,'Attendance record not found.');$pdo->prepare("UPDATE attendance_records SET attendance_status=?,verification_method='staff_verified',updated_at=NOW() WHERE attendance_id=?")->execute([$status,$body['attendance_id']]);$pdo->prepare('INSERT INTO attendance_audit_logs(attendance_id,actor_user_id,previous_status,new_status,reason) VALUES(?,?,?,?,?)')->execute([$body['attendance_id'],$userId,$old,$status,$reason]);$pdo->commit();respond(200,['message'=>'Correction saved and audited.']);}
+        if($method!=='GET')throw new RequestFailure(405,'Attendance history is read-only.');finalize_attendance($pdo);
+        $conditions=[];$params=[];if($role==='student'){$conditions[]='ar.student_user_id=?';$params[]=$userId;}
+        foreach(['date_from'=>['s.session_date','>='],'date_to'=>['s.session_date','<='],'course_code'=>['c.course_code','='],'section_code'=>["CONCAT(p.program_code,'-',sec.year_level,sec.section_letter)",'='],'year_label'=>["CONCAT(t.academic_year_start,'-',t.academic_year_start+1)",'=']] as $key=>[$column,$operator])if(!empty($_GET[$key])){$conditions[]="$column $operator ?";$params[]=(string)$_GET[$key];}
+        $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+        $q=$pdo->prepare("SELECT ar.*,s.session_date,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,cm.room,cm.start_time,cm.end_time,u.full_name,u.student_number,CONCAT(t.academic_year_start,'-',t.academic_year_start+1) AS year_label FROM attendance_records ar JOIN attendance_sessions s ON s.session_id=ar.session_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id JOIN users u ON u.user_id=ar.student_user_id JOIN academic_terms t ON t.term_id=co.term_id $where ORDER BY s.session_date DESC,cm.start_time DESC LIMIT 1000");$q->execute($params);$rows=$q->fetchAll();
+        if($action==='student_attendance')respond(200,['records'=>$rows]);
+        $summary=['total_enrolled'=>count($rows),'present_count'=>0,'late_count'=>0,'absent_count'=>0,'excused_count'=>0];foreach($rows as $r)$summary[$r['attendance_status'].'_count']++;
+        respond(200,['records'=>$rows,'summaries'=>[$summary],'course_codes'=>array_values(array_unique(array_column($rows,'course_code'))),'section_codes'=>array_values(array_unique(array_column($rows,'section_code'))),'year_labels'=>array_values(array_unique(array_column($rows,'year_label'))),'offerings'=>array_values(array_map(fn($o)=>['course_code'=>$o['course_code'],'section_code'=>$o['section_code']],current_offerings($pdo)))]);
+    }
+    if($role!=='admin')throw new RequestFailure(403,'Only administrators may manage rooms, schedules, or kiosks.');
+    if($action==='rooms') {
+        if($method==='GET')respond(200,['rooms'=>$pdo->query('SELECT * FROM rooms ORDER BY room_number')->fetchAll()]);lock_attendance($pdo);$id=(int)($body['room_id']??0);
+        if($method==='DELETE'){$pdo->prepare('DELETE FROM rooms WHERE room_id=?')->execute([$id]);$pdo->commit();respond(200,['message'=>'Unused room deleted.']);}
+        $roomName=trim((string)($body['room_name']??''));if(mb_strlen($roomName)>160)throw new RequestFailure(422,'Room name must be 160 characters or fewer.');
+        $number=trim((string)($body['room_number']??''));if(!in_array($method,['POST','PATCH'],true)||$number===''||mb_strlen($number)>100||!is_bool($body['is_laboratory']??null))throw new RequestFailure(422,'Provide a room number and a laboratory Boolean.');
+        if($method==='POST')$pdo->prepare('INSERT INTO rooms(room_number,room_name,is_laboratory) VALUES(?,?,?)')->execute([$number,$roomName!==''?$roomName:null,(int)$body['is_laboratory']]);
+        else{$q=$pdo->prepare('SELECT room_number FROM rooms WHERE room_id=?');$q->execute([$id]);$old=$q->fetchColumn();if(!$old)throw new RequestFailure(404,'Room not found.');if($old!==$number)kiosk_authorize($body);if(!$body['is_laboratory']){$q=$pdo->prepare("SELECT 1 FROM class_meetings cm JOIN course_offerings co ON co.offering_id=cm.offering_id WHERE cm.room=? AND cm.session_type='laboratory' AND cm.is_active=1 AND co.schedule_published=1 LIMIT 1");$q->execute([$old]);if($q->fetchColumn())throw new RequestFailure(409,'Move laboratory sessions before changing this laboratory to a lecture room.');}$pdo->prepare('UPDATE rooms SET room_number=?,is_laboratory=?,room_name=IF(?,?,room_name) WHERE room_id=?')->execute([$number,(int)$body['is_laboratory'],array_key_exists('room_name',$body)?1:0,$roomName!==''?$roomName:null,$id]);}
+        $pdo->commit();respond(200,['message'=>'Room saved.']);
+    }
+    if($action==='offering_schedule'){if($method!=='POST')throw new RequestFailure(405,'Use POST to save a complete schedule.');save_schedule($pdo,$body);respond(200,['message'=>'Complete offering schedule published.']);}
+    if($action==='attendance_admin') {
+        if($method==='GET'){finalize_attendance($pdo);$o=current_offerings($pdo);$sessions=$pdo->query("SELECT s.*,k.room,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,(SELECT COUNT(*) FROM attendance_records ar WHERE ar.session_id=s.session_id AND ar.attendance_status IN ('present','late')) AS checked_in FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id ORDER BY s.session_date DESC,s.starts_at DESC LIMIT 100")->fetchAll();respond(200,['offerings'=>$o,'meetings'=>offering_meetings($pdo,$o),'rooms'=>$pdo->query('SELECT * FROM rooms ORDER BY room_number')->fetchAll(),'kiosks'=>$pdo->query('SELECT kiosk_id,kiosk_name,room,kiosk_status FROM attendance_kiosks ORDER BY room')->fetchAll(),'sessions'=>$sessions,'settings'=>$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch()]);}
+        if($method==='POST'&&($body['type']??'')==='settings'){$g=filter_var($body['grace_minutes']??null,FILTER_VALIDATE_INT);$w=filter_var($body['attendance_window_minutes']??null,FILTER_VALIDATE_INT);$s=filter_var($body['face_similarity_threshold']??null,FILTER_VALIDATE_FLOAT);$q=filter_var($body['face_quality_threshold']??null,FILTER_VALIDATE_FLOAT);if($g===false||$g<0||$g>60||$w===false||$w<15||$w>480||$s===false||$s<.3||$s>.9||$q===false||$q<.4||$q>.95)throw new RequestFailure(422,'Use the allowed attendance rule ranges.');$pdo->prepare('UPDATE attendance_settings SET grace_minutes=?,attendance_window_minutes=?,face_similarity_threshold=?,face_quality_threshold=?,updated_by_user_id=? WHERE setting_id=1')->execute([$g,$w,$s,$q,$userId]);respond(200,['message'=>'Attendance rules saved.']);}
+        if($method==='PATCH'&&!empty($body['kiosk_id'])){kiosk_authorize($body);$action=$body['kiosk_action']??'';if(!in_array($action,['revoke','reissue'],true))throw new RequestFailure(422,'Choose a supported kiosk action.');if($action==='revoke')$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='revoked' WHERE kiosk_id=?")->execute([$body['kiosk_id']]);else$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='active',secret_hash=? WHERE kiosk_id=?")->execute([hash('sha256',bin2hex(random_bytes(32))),$body['kiosk_id']]);respond(200,['message'=>'Kiosk authorization updated.']);}
+        if($method==='PATCH'){$status=$body['session_status']??'';if(!in_array($status,['active','paused','closed'],true))throw new RequestFailure(422,'Choose a valid attendance session status.');$pdo->prepare("UPDATE attendance_sessions SET session_status=?,closed_at=IF(?='closed',NOW(),NULL) WHERE session_id=? AND session_status<>'closed'")->execute([$status,$status,(int)($body['session_id']??0)]);respond(200,['message'=>'Attendance session updated.']);}
+    }
+    throw new RequestFailure(404,'Unknown attendance action.');
+} catch(Throwable $error) {
+    if($pdo?->inTransaction())$pdo->rollBack();
+    if($error instanceof RequestFailure)respond($error->status,['error'=>$error->getMessage()]);
+    if($error instanceof DomainException||$error instanceof FaceRecognitionQualityException)respond(422,['error'=>$error->getMessage()]);
+    if($error instanceof FaceRecognitionUnavailableException)respond(503,['error'=>'The local CompreFace service is unavailable. Check its local URL and recognition API key.']);
+    if($error instanceof PDOException&&$error->getCode()==='23000')respond(409,['error'=>'This record is already registered or is referenced by a class, kiosk, or attendance history.']);
+    error_log($error->__toString());respond(500,['error'=>'Attendance is temporarily unavailable. Check the Atlas attendance setup and server log.']);
+}
