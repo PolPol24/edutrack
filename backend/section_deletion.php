@@ -85,3 +85,87 @@ function delete_atlas_section(PDO $pdo, array $section, int $actorId): void
         'invalidated_previews' => $invalidatedPreviews, 'updated_other_submissions' => count($otherSubmissions),
     ]);
 }
+
+// Drops a student from a section. If they have a confirmed enrollment in the active term,
+// cancels that current-term enrollment atomically as long as no grades or attendance exist yet.
+// The caller holds the academic settings and section locks for this transaction.
+function drop_student_from_section(PDO $pdo, array $section, int $studentId, ?array $activeTerm, int $actorId): array
+{
+    $sectionId = (int)$section['section_id'];
+    $assigned = $pdo->prepare('SELECT 1 FROM student_sections WHERE section_id = ? AND student_user_id = ? FOR UPDATE');
+    $assigned->execute([$sectionId, $studentId]);
+    if (!$assigned->fetchColumn()) {
+        throw new RequestFailure(409, 'This student is no longer assigned to this section. Refresh the masterlist.');
+    }
+
+    $cancelledSubmissionId = null;
+    $removedEnrollments = 0;
+    $removedDroppedCourses = 0;
+    $removedPreviews = 0;
+    $termId = $activeTerm ? (int)$activeTerm['term_id'] : null;
+
+    if ($termId !== null) {
+        $subQuery = $pdo->prepare('SELECT submission_id FROM enrollment_submissions WHERE student_user_id = ? AND term_id = ? FOR UPDATE');
+        $subQuery->execute([$studentId, $termId]);
+        $submissionId = $subQuery->fetchColumn();
+        if ($submissionId !== false) {
+            $submissionId = (int)$submissionId;
+            $hasGrades = $pdo->prepare("SELECT EXISTS (
+                    SELECT 1 FROM enrollments WHERE submission_id = ? AND status = 'graded'
+                ) OR EXISTS (
+                    SELECT 1 FROM student_course_results WHERE student_user_id = ? AND term_id = ?
+                )");
+            $hasGrades->execute([$submissionId, $studentId, $termId]);
+            if ($hasGrades->fetchColumn()) {
+                throw new RequestFailure(409, 'This student already has recorded grades for the current term and cannot be dropped from the section.');
+            }
+
+            $hasAttendance = $pdo->prepare('SELECT EXISTS (
+                    SELECT 1 FROM attendance_records ar
+                    JOIN attendance_sessions s ON s.session_id = ar.session_id
+                    JOIN class_meetings cm ON cm.meeting_id = s.meeting_id
+                    JOIN course_offerings co ON co.offering_id = cm.offering_id
+                    WHERE ar.student_user_id = ? AND co.term_id = ?
+                )');
+            $hasAttendance->execute([$studentId, $termId]);
+            if ($hasAttendance->fetchColumn()) {
+                throw new RequestFailure(409, 'This student already has attendance records for the current term and cannot be dropped from the section.');
+            }
+
+            $deleteEnrollments = $pdo->prepare('DELETE FROM enrollments WHERE submission_id = ?');
+            $deleteEnrollments->execute([$submissionId]);
+            $removedEnrollments = $deleteEnrollments->rowCount();
+
+            $deleteDropped = $pdo->prepare('DELETE FROM enrollment_dropped_courses WHERE submission_id = ?');
+            $deleteDropped->execute([$submissionId]);
+            $removedDroppedCourses = $deleteDropped->rowCount();
+
+            $pdo->prepare('DELETE FROM enrollment_submissions WHERE submission_id = ?')->execute([$submissionId]);
+            $cancelledSubmissionId = $submissionId;
+        }
+
+        // Remove any unconfirmed or previously used previews for this student in the active term
+        // so stale previews tied to the old section cannot be replayed.
+        $deletePreviews = $pdo->prepare('DELETE p FROM enrollment_previews p
+            LEFT JOIN enrollment_submissions es ON es.preview_id = p.preview_id
+            WHERE p.student_user_id = ? AND p.term_id = ? AND es.submission_id IS NULL');
+        $deletePreviews->execute([$studentId, $termId]);
+        $removedPreviews = $deletePreviews->rowCount();
+    }
+
+    $pdo->prepare('DELETE FROM student_sections WHERE section_id = ? AND student_user_id = ?')->execute([$sectionId, $studentId]);
+
+    enrollment_audit($pdo, $actorId, $studentId, 'section_student_dropped', [
+        'section_id' => $sectionId,
+        'term_id' => $termId,
+        'cancelled_submission_id' => $cancelledSubmissionId,
+        'removed_enrollments' => $removedEnrollments,
+        'removed_dropped_courses' => $removedDroppedCourses,
+        'removed_previews' => $removedPreviews,
+    ]);
+
+    return [
+        'enrollment_cancelled' => $cancelledSubmissionId !== null,
+        'removed_enrollments' => $removedEnrollments,
+    ];
+}

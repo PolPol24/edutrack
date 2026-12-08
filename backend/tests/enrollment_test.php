@@ -5,6 +5,7 @@ require_once __DIR__.'/../grades.php';
 require_once __DIR__.'/../course_instructors.php';
 require_once __DIR__.'/../session_auth.php';
 require_once __DIR__.'/../admin_grade_history.php';
+require_once __DIR__.'/../section_deletion.php';
 
 if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
 $pdo=rebuild_database(); $checks=0;
@@ -394,6 +395,65 @@ try {
         ->execute([$dropStudent, $dropCourseId, $nextYearTerm, $dropStudent]);
     $accountQuery->execute([$dropStudent]);
     verify(public_viewer($accountQuery->fetch())['isIrregular'] === false, 'passing the previously dropped course clears the irregular flag');
+
+    // Test Option A: dropping a confirmed student from a section cancels their current-term enrollment
+    // when no grades or attendance exist, and blocks when grades or attendance exist.
+    $pdo->exec("UPDATE academic_settings SET academic_year_start=9004,semester=1,course_enrollment_status='ongoing' WHERE settings_id=1");
+    $secDropSettings = enrollment_settings($pdo);
+    $secDropTerm = enrollment_term($pdo, $secDropSettings) ?: ['term_id' => test_term(9004, 1), 'academic_year_start' => 9004, 'semester' => 1];
+    $pdo->exec("INSERT INTO sections(program_id,year_level,section_letter) VALUES ('CS-02',1,'X')");
+    $secXId = (int)$pdo->lastInsertId();
+    $secX = $pdo->query("SELECT * FROM sections WHERE section_id = {$secXId}")->fetch();
+    prepare_test_offerings('CS-02', 1, 1, $secXId, (int)$secDropTerm['term_id']);
+
+    // 1. Clean drop of a confirmed student (who also dropped 1 course during enrollment)
+    $cleanDropStudent = test_student('CS-02', 1, $secXId);
+    $cleanPlan = enrollment_plan($pdo, $cleanDropStudent, $secDropSettings);
+    $cleanPreview = create_enrollment_preview($pdo, $cleanDropStudent, $secDropSettings, null, [$cleanPlan['approved'][0]['course_id']]);
+    confirm_enrollment($pdo, $cleanDropStudent, $secDropSettings, body_for($cleanPreview));
+    $dropOutcome = drop_student_from_section($pdo, $secX, $cleanDropStudent, $secDropTerm, $admin);
+    verify($dropOutcome['enrollment_cancelled'] === true && $dropOutcome['removed_enrollments'] === count($cleanPreview['plan']['approved']),
+        'dropping a confirmed student without grades or attendance cancels their current-term enrollment');
+    verify(enrollment_receipt($pdo, $cleanDropStudent, (int)$secDropTerm['term_id']) === null,
+        'cancelled enrollment leaves no receipt for the active term');
+    $q = $pdo->prepare('SELECT COUNT(*) FROM student_sections WHERE student_user_id = ?');
+    $q->execute([$cleanDropStudent]);
+    verify((int)$q->fetchColumn() === 0, 'dropping removes the student from student_sections');
+    $accountQuery->execute([$cleanDropStudent]);
+    verify(public_viewer($accountQuery->fetch())['isIrregular'] === false,
+        'cancelling the enrollment also cleans up its dropped courses so the student is no longer irregular');
+    $q = $pdo->prepare("SELECT COUNT(*) FROM enrollment_audit WHERE student_user_id = ? AND action = 'section_student_dropped'");
+    $q->execute([$cleanDropStudent]);
+    verify((int)$q->fetchColumn() === 1, 'dropping a confirmed student writes an audit entry');
+
+    // 2. Blocked when grades exist in the current term
+    $gradedDropStudent = test_student('CS-02', 1, $secXId);
+    $gradedPreview = create_enrollment_preview($pdo, $gradedDropStudent, $secDropSettings);
+    $gradedReceipt = confirm_enrollment($pdo, $gradedDropStudent, $secDropSettings, body_for($gradedPreview));
+    $pdo->prepare("INSERT INTO student_course_results(student_user_id,course_id,term_id,result_status,final_grade,recorded_by_user_id) VALUES (?,?,?,'passed','1.50',?)")
+        ->execute([$gradedDropStudent, $gradedReceipt['active_course_ids'][0], (int)$secDropTerm['term_id'], $registrar]);
+    rejected(fn() => drop_student_from_section($pdo, $secX, $gradedDropStudent, $secDropTerm, $admin),
+        'dropping a confirmed student with recorded current-term grades is rejected');
+
+    // 3. Blocked when attendance records exist in the current term
+    $attDropStudent = test_student('CS-02', 1, $secXId);
+    $attPreview = create_enrollment_preview($pdo, $attDropStudent, $secDropSettings);
+    $attReceipt = confirm_enrollment($pdo, $attDropStudent, $secDropSettings, body_for($attPreview));
+    $attOfferingId = (int)$attReceipt['plan']['approved'][0]['offering_id'];
+    $pdo->exec("INSERT IGNORE INTO rooms(room_number,room_name,is_laboratory) VALUES ('TEST-DROP-RM','Test Drop Room',FALSE)");
+    $pdo->prepare("INSERT INTO class_meetings(offering_id,day_of_week,start_time,end_time,room,session_type) VALUES (?,'monday','08:00:00','09:00:00','TEST-DROP-RM','lecture')")
+        ->execute([$attOfferingId]);
+    $meetingId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_kiosks(kiosk_name,room,secret_hash,created_by_user_id) VALUES ('Test Drop Kiosk','TEST-DROP-RM',REPEAT('a',64),?)")
+        ->execute([$admin]);
+    $kioskId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_sessions(meeting_id,kiosk_id,session_date,starts_at,ends_at,attendance_deadline) VALUES (?,?,'2026-09-01','2026-09-01 08:00:00','2026-09-01 09:00:00','2026-09-01 08:10:00')")
+        ->execute([$meetingId, $kioskId]);
+    $sessionId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_records(session_id,student_user_id,attendance_status,verification_method) VALUES (?,?,'present','staff_verified')")
+        ->execute([$sessionId, $attDropStudent]);
+    rejected(fn() => drop_student_from_section($pdo, $secX, $attDropStudent, $secDropTerm, $admin),
+        'dropping a confirmed student with current-term attendance records is rejected');
 
     $pdo->rollBack(); echo "{$checks} checks passed. All test records and settings rolled back.\n";
 } catch (Throwable $error) {

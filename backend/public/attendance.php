@@ -16,7 +16,52 @@ function kiosk_authorize(array $body): void {
     if (!$hash) throw new RequestFailure(503,'Configure the kiosk secret hash on the local Atlas server first.');
     if (!password_verify((string)($body['configuration_key']??''),$hash)) throw new RequestFailure(403,'Invalid secret key. Kiosk configuration access denied.');
 }
-function local_device(): void { if (!in_array($_SERVER['REMOTE_ADDR']??'',['127.0.0.1','::1'],true)) throw new RequestFailure(403,'Attendance kiosks must run on localhost.'); }
+function is_local_network_ip(string $ip): bool {
+    $ip = trim($ip);
+    if ($ip === '') return false;
+    if (str_starts_with(strtolower($ip), '::ffff:')) $ip = substr($ip, 7);
+    if (in_array($ip, ['127.0.0.1', '::1'], true)) return true;
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        // Allow loopback (127.0.0.0/8) and RFC1918 / link-local private LAN ranges.
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        $lower = strtolower($ip);
+        return str_starts_with($lower, 'fc') || str_starts_with($lower, 'fd') || str_starts_with($lower, 'fe80:');
+    }
+    return false;
+}
+function local_device(): void {
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if (!is_local_network_ip($remote)) {
+        throw new RequestFailure(403, 'Attendance kiosks must run on localhost or a local network device.');
+    }
+    $forwarded = trim((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+    if ($forwarded !== '') {
+        $clientIp = trim(explode(',', $forwarded)[0]);
+        if ($clientIp !== '' && !is_local_network_ip($clientIp)) {
+            throw new RequestFailure(403, 'Attendance kiosks must run on localhost or a local network device.');
+        }
+    }
+}
+function generate_room_kiosk_key(): string {
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $max = strlen($alphabet) - 1;
+    $key = '';
+    for ($i = 0; $i < 12; $i++) {
+        $key .= $alphabet[random_int(0, $max)];
+    }
+    return $key;
+}
+function find_room_by_kiosk_key(PDO $pdo, string $key): ?array {
+    if (strlen($key) !== 12) return null;
+    foreach ($pdo->query('SELECT * FROM rooms WHERE kiosk_key_hash IS NOT NULL') as $row) {
+        if (password_verify($key, (string)$row['kiosk_key_hash'])) {
+            return $row;
+        }
+    }
+    return null;
+}
 function lock_attendance(PDO $pdo): void { $pdo->beginTransaction(); $pdo->query('SELECT lock_id FROM scheduling_lock WHERE lock_id=1 FOR UPDATE')->fetch(); }
 function offering_meetings(PDO $pdo, array $offerings): array {
     if (!$offerings) return [];
@@ -60,7 +105,8 @@ function save_schedule(PDO $pdo,array $body): void {
         foreach($rows as $row) {
             if($other['day_of_week']!==$row['day_of_week']||$other['start_time']>=$row['end_time']||$other['end_time']<=$row['start_time'])continue;
             if(strcasecmp($other['room'],$row['room'])===0)throw new RequestFailure(409,'Room conflict: another offering occupies this room.');
-            if(strcasecmp(trim($o['instructor_name']??''),$name)===0)throw new RequestFailure(409,'Instructor conflict: this instructor already teaches at that time.');
+            $sharedNstp = is_nstp_course((string)$target['course_code']) && strcasecmp((string)$o['course_code'], (string)$target['course_code']) === 0;
+            if(!$sharedNstp && strcasecmp(trim($o['instructor_name']??''),$name)===0)throw new RequestFailure(409,'Instructor conflict: this instructor already teaches at that time.');
             if($o['section_code']===$target['section_code'])throw new RequestFailure(409,'Section conflict: this section already attends another class.');
         }
     }
@@ -82,9 +128,21 @@ try {
     $pdo=rebuild_database();$pdo->exec("SET time_zone='+08:00'");
     $action=$_GET['action']??'';$method=$_SERVER['REQUEST_METHOD']??'GET';$body=$method==='GET'?[]:request_json();
     if($action==='kiosk_config') {
-        if($method!=='POST')throw new RequestFailure(405,'Use POST for kiosk configuration.');local_device();kiosk_authorize($body);
-        if(($body['operation']??'')==='unlock')respond(200,['rooms'=>fetch_hydrated_rooms($pdo)]);
-        $room=trim((string)($body['room']??''));$name=trim((string)($body['kiosk_name']??''));
+        if($method!=='POST')throw new RequestFailure(405,'Use POST for kiosk configuration.');local_device();
+        $providedKey=trim((string)($body['configuration_key']??''));
+        $matchedRoom=find_room_by_kiosk_key($pdo,$providedKey);
+        if(!$matchedRoom) {
+            try { kiosk_authorize($body); }
+            catch (RequestFailure $e) {
+                throw new RequestFailure(403,'Invalid secret key. Enter a valid 12-character room secret key from Kiosk Management.');
+            }
+        }
+        if(($body['operation']??'')==='unlock') {
+            $roomsList=$matchedRoom?[hydrate_room_row($matchedRoom)]:fetch_hydrated_rooms($pdo);
+            respond(200,['rooms'=>$roomsList,'matched_room'=>$matchedRoom?$matchedRoom['room_number']:null]);
+        }
+        $room=trim((string)($body['room']??($matchedRoom['room_number']??'')));$name=trim((string)($body['kiosk_name']??''));
+        if($matchedRoom && $room!==$matchedRoom['room_number'])throw new RequestFailure(403,'This 12-character secret key is bound to room '.$matchedRoom['room_number'].'.');
         if($name===''||mb_strlen($name)>120)throw new RequestFailure(422,'Provide a device name.');
         lock_attendance($pdo);$q=$pdo->prepare('SELECT 1 FROM rooms WHERE room_number=?');$q->execute([$room]);if(!$q->fetchColumn())throw new RequestFailure(422,'Choose a registered room.');
         $id=(int)($body['kiosk_id']??0);if(!$id){$q=$pdo->prepare('SELECT kiosk_id FROM attendance_kiosks WHERE room=?');$q->execute([$room]);$id=(int)$q->fetchColumn();}
@@ -175,9 +233,28 @@ try {
         else{$q=$pdo->prepare('SELECT room_number FROM rooms WHERE room_id=?');$q->execute([$id]);$old=$q->fetchColumn();if(!$old)throw new RequestFailure(404,'Room not found.');if($old!==$number)kiosk_authorize($body);if(!$body['is_laboratory']){$q=$pdo->prepare("SELECT 1 FROM class_meetings cm JOIN course_offerings co ON co.offering_id=cm.offering_id WHERE cm.room=? AND cm.session_type='laboratory' AND cm.is_active=1 AND co.schedule_published=1 LIMIT 1");$q->execute([$old]);if($q->fetchColumn())throw new RequestFailure(409,'Move laboratory sessions before changing this laboratory to a lecture room.');}$hasPrograms=array_key_exists('allowed_programs',$body)?1:0;$hasCategories=array_key_exists('allowed_course_categories',$body)?1:0;$pdo->prepare('UPDATE rooms SET room_number=?,is_laboratory=?,room_name=IF(?,?,room_name),allowed_programs=IF(?,?,allowed_programs),allowed_course_categories=IF(?,?,allowed_course_categories) WHERE room_id=?')->execute([$number,(int)$body['is_laboratory'],array_key_exists('room_name',$body)?1:0,$roomName!==''?$roomName:null,$hasPrograms,$programsJson,$hasCategories,$categoriesJson,$id]);}
         $pdo->commit();respond(200,['message'=>'Room saved.']);
     }
+    if($action==='room_kiosk_key') {
+        if($method!=='POST')throw new RequestFailure(405,'Use POST to create a room secret key.');
+        $roomId=filter_var($body['room_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$roomId)throw new RequestFailure(422,'Choose a registered room.');
+        $custom=trim((string)($body['secret_key']??''));
+        if($custom!=='') {
+            if(strlen($custom)!==12||!preg_match('/^[\x21-\x7E]{12}$/',$custom))throw new RequestFailure(422,'Secret key must be exactly 12 characters long (no spaces).');
+            $plainKey=$custom;
+        } else {
+            $plainKey=generate_room_kiosk_key();
+        }
+        lock_attendance($pdo);
+        $q=$pdo->prepare('SELECT room_number FROM rooms WHERE room_id=? FOR UPDATE');$q->execute([$roomId]);$roomNumber=$q->fetchColumn();
+        if(!$roomNumber)throw new RequestFailure(404,'Room not found.');
+        $hash=password_hash($plainKey,PASSWORD_DEFAULT);
+        $pdo->prepare('UPDATE rooms SET kiosk_key_hash=?,kiosk_key_updated_at=NOW() WHERE room_id=?')->execute([$hash,$roomId]);
+        $pdo->commit();
+        respond(200,['room_id'=>(int)$roomId,'room_number'=>$roomNumber,'secret_key'=>$plainKey,'message'=>"12-character secret key created for room {$roomNumber}."]);
+    }
     if($action==='attendance_admin') {
         if($method==='POST'&&($body['type']??'')==='settings'){$g=filter_var($body['grace_minutes']??null,FILTER_VALIDATE_INT);$w=filter_var($body['attendance_window_minutes']??null,FILTER_VALIDATE_INT);$s=filter_var($body['face_similarity_threshold']??null,FILTER_VALIDATE_FLOAT);$q=filter_var($body['face_quality_threshold']??null,FILTER_VALIDATE_FLOAT);if($g===false||$g<0||$g>60||$w===false||$w<15||$w>480||$s===false||$s<.3||$s>.9||$q===false||$q<.4||$q>.95)throw new RequestFailure(422,'Use the allowed attendance rule ranges.');$pdo->prepare('UPDATE attendance_settings SET grace_minutes=?,attendance_window_minutes=?,face_similarity_threshold=?,face_quality_threshold=?,updated_by_user_id=? WHERE setting_id=1')->execute([$g,$w,$s,$q,$userId]);respond(200,['message'=>'Attendance rules saved.']);}
-        if($method==='PATCH'&&!empty($body['kiosk_id'])){kiosk_authorize($body);$action=$body['kiosk_action']??'';if(!in_array($action,['revoke','reissue'],true))throw new RequestFailure(422,'Choose a supported kiosk action.');if($action==='revoke')$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='revoked' WHERE kiosk_id=?")->execute([$body['kiosk_id']]);else$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='active',secret_hash=? WHERE kiosk_id=?")->execute([hash('sha256',bin2hex(random_bytes(32))),$body['kiosk_id']]);respond(200,['message'=>'Kiosk authorization updated.']);}
+        if($method==='PATCH'&&!empty($body['kiosk_id'])){$action=$body['kiosk_action']??'';if(!in_array($action,['revoke','reissue'],true))throw new RequestFailure(422,'Choose a supported kiosk action.');if($action==='revoke')$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='revoked' WHERE kiosk_id=?")->execute([$body['kiosk_id']]);else$pdo->prepare("UPDATE attendance_kiosks SET kiosk_status='active',secret_hash=? WHERE kiosk_id=?")->execute([hash('sha256',bin2hex(random_bytes(32))),$body['kiosk_id']]);respond(200,['message'=>'Kiosk authorization updated.']);}
         if($method==='PATCH'){$status=$body['session_status']??'';if(!in_array($status,['active','paused','closed'],true))throw new RequestFailure(422,'Choose a valid attendance session status.');$pdo->prepare("UPDATE attendance_sessions SET session_status=?,closed_at=IF(?='closed',NOW(),NULL) WHERE session_id=? AND session_status<>'closed'")->execute([$status,$status,(int)($body['session_id']??0)]);respond(200,['message'=>'Attendance session updated.']);}
     }
     throw new RequestFailure(404,'Unknown attendance action.');

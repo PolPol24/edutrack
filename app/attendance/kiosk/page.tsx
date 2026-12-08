@@ -16,6 +16,19 @@ type KioskState = {
   checkin?: { success: boolean; message: string } | null;
 };
 const pairingKey = "edutrack-attendance-kiosk";
+function isLocalNetworkHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return false;
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+  if (host.endsWith(".local") || host.endsWith(".lan") || !host.includes(".")) return true;
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+  }
+  return host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:");
+}
+
 export default function AttendanceKioskPage() {
   const [pairing, setPairing] = useState<KioskPairing | null>(null); const [loaded, setLoaded] = useState(false); const [local, setLocal] = useState(true);
   const [configuring, setConfiguring] = useState(false); const [state, setState] = useState<KioskState | null>(null); const [error, setError] = useState("");
@@ -25,7 +38,7 @@ export default function AttendanceKioskPage() {
   const submitting = useRef(false); const generation = useRef(0); const rearm = useRef<ReturnType<typeof setTimeout>>();
   const invalidate = useCallback(() => { generation.current++; }, []);
   useEffect(() => {
-    setLocal(["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname));
+    setLocal(isLocalNetworkHost(window.location.hostname));
     try { const saved = localStorage.getItem(pairingKey); if (saved) { const stored = JSON.parse(saved) as KioskPairing; if (Number.isSafeInteger(stored.kiosk_id) && stored.kiosk_id > 0 && /^[a-f0-9]{64}$/.test(stored.secret)) setPairing(stored); } }
     catch { setError("This browser cannot read the saved room assignment. Enable local storage and authorize the kiosk again."); }
     setLoaded(true);
@@ -80,7 +93,7 @@ export default function AttendanceKioskPage() {
     }
   }
   if (!loaded) return <main className="grid min-h-screen place-items-center bg-slate-950 text-white"><p role="status">Loading the saved room assignment…</p></main>;
-  if (!local) return <main className="grid min-h-screen place-items-center bg-slate-950 p-5"><section className="max-w-md rounded-2xl bg-white p-8"><h1 className="text-xl font-bold">Open the kiosk on localhost</h1><p className="mt-3 text-sm text-slate-600">Attendance scanning and room configuration are available only on the classroom computer. Open EduTrack at localhost or 127.0.0.1 on that device.</p><Link href="/" className="mt-5 inline-block text-sm font-semibold text-blue-700">Return to sign in</Link></section></main>;
+  if (!local) return <main className="grid min-h-screen place-items-center bg-slate-950 p-5"><section className="max-w-md rounded-2xl bg-white p-8"><h1 className="text-xl font-bold">Open the kiosk on a local network device</h1><p className="mt-3 text-sm text-slate-600">Attendance scanning and room configuration are available on localhost or devices connected to the local campus network (such as 192.168.x.x or 10.x.x.x).</p><Link href="/" className="mt-5 inline-block text-sm font-semibold text-blue-700">Return to sign in</Link></section></main>;
   if (!pairing || configuring) return <KioskConfiguration current={pairing ? { ...pairing, room: state?.kiosk.room ?? pairing.room } : null} onConfigured={savePairing} onCancel={pairing ? () => setConfiguring(false) : undefined} />;
   const current = state?.session;
   const time = now + serverOffset;

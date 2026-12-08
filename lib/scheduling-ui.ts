@@ -7,6 +7,8 @@ export type Room = {
   is_laboratory: boolean | number;
   allowed_programs?: string[];
   allowed_course_categories?: string[];
+  has_kiosk_key?: boolean;
+  kiosk_key_updated_at?: string | null;
 };
 export type Offering = {
   offering_id: number;
@@ -118,7 +120,8 @@ export function scheduleDraftIssues(offering: Offering, instructor: string, rows
       const normalize = (s: string) => s.trim().toLocaleLowerCase();
       const detail = `${target.course_code} · ${target.section_code} (${displayDay(other.day_of_week)}, ${displayTime(other.start_time)}–${displayTime(other.end_time)})`;
       if (normalize(other.room) === normalize(row.room)) issues.push(`${name}: room conflict with ${detail}.`);
-      if (normalize(target.instructor_name ?? "") === normalize(instructor) && instructor.trim()) issues.push(`${name}: instructor conflict with ${detail}.`);
+      const sharedNstp = normalize(offering.course_code).startsWith("nstp") && normalize(target.course_code) === normalize(offering.course_code);
+      if (!sharedNstp && normalize(target.instructor_name ?? "") === normalize(instructor) && instructor.trim()) issues.push(`${name}: instructor conflict with ${detail}.`);
       if (normalize(target.section_code) === normalize(offering.section_code)) issues.push(`${name}: section conflict with ${detail}.`);
     }
   });

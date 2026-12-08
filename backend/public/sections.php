@@ -14,18 +14,24 @@ try {
     $pdo = rebuild_database();
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     if ($method === 'GET') {
+        $activeTerm = enrollment_term($pdo, $pdo->query('SELECT * FROM academic_settings WHERE settings_id = 1')->fetch());
+        $activeTermId = $activeTerm ? (int)$activeTerm['term_id'] : 0;
         $sections = $pdo->query("SELECT s.*, CONCAT(p.program_code, '-', s.year_level, s.section_letter) AS name,
             (SELECT COUNT(*) FROM student_sections ss WHERE ss.section_id = s.section_id) AS students
             FROM sections s JOIN programs p ON p.program_id = s.program_id WHERE s.is_active = TRUE ORDER BY p.program_code, s.year_level, s.section_letter")->fetchAll();
-        $students = $pdo->query("SELECT u.user_id, u.full_name, u.student_number, u.program_id, u.year_level, ss.section_id,
+        $studentQuery = $pdo->prepare("SELECT u.user_id, u.full_name, u.student_number, u.program_id, u.year_level, ss.section_id,
                 a.first_name, a.last_name, JSON_VALUE(a.application_details, '$.middle_name') AS middle_name,
-                JSON_VALUE(a.application_details, '$.name_suffix') AS name_suffix
+                JSON_VALUE(a.application_details, '$.name_suffix') AS name_suffix,
+                EXISTS (SELECT 1 FROM enrollment_submissions es WHERE es.student_user_id = u.user_id AND es.term_id = ?) AS has_confirmed_enrollment
             FROM users u LEFT JOIN student_sections ss ON ss.student_user_id = u.user_id
             LEFT JOIN student_applications a ON a.created_user_id = u.user_id
             WHERE u.role = 'student' AND u.account_status = 'active' AND u.student_number IS NOT NULL
-            ORDER BY u.full_name")->fetchAll();
+            ORDER BY u.full_name");
+        $studentQuery->execute([$activeTermId]);
+        $students = $studentQuery->fetchAll();
         foreach ($students as &$student) {
             $student['masterlist_name'] = masterlist_student_name($student);
+            $student['has_confirmed_enrollment'] = (bool)$student['has_confirmed_enrollment'];
             unset($student['first_name'], $student['last_name'], $student['middle_name'], $student['name_suffix']);
         }
         unset($student);
@@ -42,16 +48,14 @@ try {
         $section = $query->fetch();
         if (!$section) throw new RequestFailure(404, 'This section could not be found.');
     }
+    $dropResult = null;
     if ($method === 'DELETE') {
         delete_atlas_section($pdo, $section, (int)$viewer['user_id']);
     } elseif (($body['action'] ?? '') === 'drop' && $method === 'PATCH') {
         $studentId = filter_var($body['student_user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$studentId) throw new RequestFailure(422, 'Choose a student from this masterlist.');
-        $activeTerm=enrollment_term($pdo,$enrollmentSettings);
-        if ($activeTerm && enrollment_receipt($pdo,(int)$studentId,(int)$activeTerm['term_id'])) throw new RequestFailure(409,'This student has confirmed enrollment for the current term. Their section assignment is locked.');
-        $drop = $pdo->prepare('DELETE FROM student_sections WHERE section_id = ? AND student_user_id = ?');
-        $drop->execute([$id, $studentId]);
-        if (!$drop->rowCount()) throw new RequestFailure(409, 'This student is no longer assigned to this section. Refresh the masterlist.');
+        $activeTerm = enrollment_term($pdo, $enrollmentSettings);
+        $dropResult = drop_student_from_section($pdo, $section, (int)$studentId, $activeTerm, (int)$viewer['user_id']);
     } elseif (($body['action'] ?? '') === 'assign' && $method === 'PATCH') {
         $studentId = filter_var($body['student_user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $query = $pdo->prepare("SELECT program_id, year_level FROM users WHERE user_id = ? AND role = 'student'
@@ -93,7 +97,7 @@ try {
         }
     }
     $pdo->commit();
-    respond(200, ['message' => 'Section saved.']);
+    respond(200, array_merge(['message' => 'Section saved.'], $dropResult ?? []));
 } catch (Throwable $error) {
     if ($pdo?->inTransaction()) $pdo->rollBack();
     if ($error instanceof RequestFailure) respond($error->status, ['error' => $error->getMessage()]);

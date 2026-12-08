@@ -6,7 +6,7 @@ import SuccessToast, { prepareToastSound } from "@/components/success-toast";
 import type { Program } from "@/lib/registrations";
 
 type Section = { section_id: number; program_id: string; year_level: number; section_letter: string; name: string; students: number };
-type Student = { user_id: number; full_name: string; masterlist_name: string; student_number: string; program_id: string; year_level: number; section_id: number | null };
+type Student = { user_id: number; full_name: string; masterlist_name: string; student_number: string; program_id: string; year_level: number; section_id: number | null; has_confirmed_enrollment?: boolean };
 type Catalog = { sections: Section[]; programs: Program[]; students: Student[] };
 type Action = { kind: "add" } | { kind: "edit" | "delete" | "assign"; section: Section } | { kind: "drop"; section: Section; student: Student };
 const input = "mt-1 block w-full rounded-lg border px-3 py-2 font-normal";
@@ -49,11 +49,13 @@ export default function SectionCatalog() {
     setSaving(true);
     setSaveError("");
     try {
-      await request({ method: action.kind === "add" ? "POST" : action.kind === "delete" ? "DELETE" : "PATCH",
+      const result = await request({ method: action.kind === "add" ? "POST" : action.kind === "delete" ? "DELETE" : "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, action: action.kind, section_id: action.kind === "add" ? undefined : action.section.section_id }),
       });
-      setMessage(action.kind === "drop" ? "Student dropped from this section." : action.kind === "delete" ? "Section deleted." : action.kind === "assign" ? "Student section updated." : "Section saved.");
+      setMessage(action.kind === "drop"
+        ? (result.enrollment_cancelled ? "Student dropped from this section and their current-term enrollment was cancelled." : "Student dropped from this section.")
+        : action.kind === "delete" ? "Section deleted." : action.kind === "assign" ? "Student section updated." : "Section saved.");
       dialog.current?.close();
       try { setCatalog(await request()); setError(""); }
       catch { setError("The change was saved. Reload to see the latest sections."); }
@@ -124,7 +126,10 @@ export default function SectionCatalog() {
     <dialog ref={dialog} aria-labelledby="section-dialog-title" onClose={() => setAction(null)} onCancel={(event) => { if (saving) event.preventDefault(); }} className="m-auto w-11/12 max-w-lg rounded-2xl p-6 shadow-xl backdrop:bg-slate-950/40">
       {action && <form onSubmit={submit} className="space-y-4">
         <h2 id="section-dialog-title" className="text-lg font-semibold">{action.kind === "drop" ? "Drop student from " + selected?.name + "?" : action.kind === "add" ? "Add section" : action.kind === "edit" ? "Edit section" : action.kind === "delete" ? "Delete " + selected?.name + "?" : "Assign student to " + selected?.name}</h2>
-        {action.kind === "drop" ? <p className="text-sm text-slate-600">Remove {action.student.masterlist_name} from this section? Their dashboard will show that they are awaiting section assignment.</p> : action.kind === "delete" ? <p className="text-sm text-slate-600">Deleting this section permanently removes its course offerings, confirmed enrollment records, and student assignments. Assigned students will await a new section assignment. Recorded grades remain available in Grade history.</p> : action.kind === "assign" ?
+        {action.kind === "drop" ? <div className="space-y-3 text-sm text-slate-600">
+          <p>Remove {action.student.masterlist_name} from this section? Their dashboard will show that they are awaiting section assignment.</p>
+          {action.student.has_confirmed_enrollment && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">This student has a confirmed enrollment for the current term. Dropping them will also cancel their current-term course enrollment and release their class slots, provided no grades or attendance records exist yet.</p>}
+        </div> : action.kind === "delete" ? <p className="text-sm text-slate-600">Deleting this section permanently removes its course offerings, confirmed enrollment records, and student assignments. Assigned students will await a new section assignment. Recorded grades remain available in Grade history.</p> : action.kind === "assign" ?
           <label className="block text-sm font-medium">Student<select name="student_user_id" required disabled={saving} className={input} defaultValue=""><option value="">Select a student</option>{eligible.map((student) => <option key={student.user_id} value={student.user_id}>{student.full_name}{student.section_id ? " · Currently assigned" : ""}</option>)}</select>{eligible.length === 0 && <span className="mt-2 block text-slate-500">No students in this program and year level.</span>}</label> :
           <fieldset disabled={saving} className="space-y-4">
             <label className="block text-sm font-medium">Program<select name="program_id" required className={input} defaultValue={selected?.program_id ?? ""}><option value="">Select a program</option>{catalog?.programs.map((program) => <option key={program.program_id} value={program.program_id}>{program.program_name} ({program.program_code})</option>)}</select></label>

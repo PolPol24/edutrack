@@ -180,29 +180,45 @@ try {
         $byKey[$item['program_code'] . ':' . $item['course_code']] = $item;
     }
 
-    // CS Major Lecture -> rCsMajor only
+    // CS Major Lecture -> rCsMajor only, unseparated 3-hour block (180m)
     $csMajorMeetings = $byKey[$csProg . ':' . $tag . ' COSC1']['meetings'];
     check_rc(
-        count($csMajorMeetings) === 2 && array_unique(array_column($csMajorMeetings, 'room')) === [$rCsMajor],
-        'CS Major lecture assigned exclusively to CS Major room (' . $rCsMajor . ')'
+        count($csMajorMeetings) === 1
+            && (schedule_minutes($csMajorMeetings[0]['end_time']) - schedule_minutes($csMajorMeetings[0]['start_time'])) === 180
+            && $csMajorMeetings[0]['room'] === $rCsMajor,
+        'CS Major 3-hour lecture stays unseparated (1x180m) in CS Major room (' . $rCsMajor . ')'
     );
 
-    // CS Major Lecture+Lab -> lecture in rCsMajor, lab in rCsLab
+    // CS Major Lecture+Lab -> lecture in rCsMajor, lab in rCsLab, SAME DAY with lecture BEFORE lab
     $csLabMeetings = $byKey[$csProg . ':' . $tag . ' DCIT1']['meetings'];
-    $csLabLecRooms = array_values(array_unique(array_column(array_filter($csLabMeetings, static fn($m) => $m['session_type'] === 'lecture'), 'room')));
-    $csLabLabRooms = array_values(array_unique(array_column(array_filter($csLabMeetings, static fn($m) => $m['session_type'] === 'laboratory'), 'room')));
+    $csLabLec = array_values(array_filter($csLabMeetings, static fn($m) => $m['session_type'] === 'lecture'));
+    $csLabLab = array_values(array_filter($csLabMeetings, static fn($m) => $m['session_type'] === 'laboratory'));
+    $csLabLecRooms = array_values(array_unique(array_column($csLabLec, 'room')));
+    $csLabLabRooms = array_values(array_unique(array_column($csLabLab, 'room')));
     check_rc(
         $csLabLecRooms === [$rCsMajor] && $csLabLabRooms === [$rCsLab],
         'CS Lecture+Lab assigned lecture to CS Major room and lab to CS Computer Lab'
     );
+    check_rc(
+        $csLabLec[0]['day_of_week'] === $csLabLab[0]['day_of_week']
+            && schedule_minutes($csLabLec[0]['end_time']) <= schedule_minutes($csLabLab[0]['start_time']),
+        'CS Lecture+Lab places lecture before laboratory on the same day'
+    );
 
-    // IT Major Lecture+Lab -> lecture in rItMajor, lab in rItLab
+    // IT Major Lecture+Lab -> lecture in rItMajor, lab in rItLab, SAME DAY with lecture BEFORE lab
     $itLabMeetings = $byKey[$itProg . ':' . $tag . ' DCIT1']['meetings'];
-    $itLabLecRooms = array_values(array_unique(array_column(array_filter($itLabMeetings, static fn($m) => $m['session_type'] === 'lecture'), 'room')));
-    $itLabLabRooms = array_values(array_unique(array_column(array_filter($itLabMeetings, static fn($m) => $m['session_type'] === 'laboratory'), 'room')));
+    $itLabLec = array_values(array_filter($itLabMeetings, static fn($m) => $m['session_type'] === 'lecture'));
+    $itLabLab = array_values(array_filter($itLabMeetings, static fn($m) => $m['session_type'] === 'laboratory'));
+    $itLabLecRooms = array_values(array_unique(array_column($itLabLec, 'room')));
+    $itLabLabRooms = array_values(array_unique(array_column($itLabLab, 'room')));
     check_rc(
         $itLabLecRooms === [$rItMajor] && $itLabLabRooms === [$rItLab],
         'IT Lecture+Lab assigned lecture to IT Major room and lab to IT Computer Lab'
+    );
+    check_rc(
+        $itLabLec[0]['day_of_week'] === $itLabLab[0]['day_of_week']
+            && schedule_minutes($itLabLec[0]['end_time']) <= schedule_minutes($itLabLab[0]['start_time']),
+        'IT Lecture+Lab places lecture before laboratory on the same day'
     );
 
     // GNED for both CS and IT -> rGned
@@ -213,13 +229,16 @@ try {
         'GNED courses for both CS and IT assigned exclusively to shared GNED room (' . $rGned . ')'
     );
 
-    // Verify 07:00-18:00 window and zero room/instructor/section conflicts across all persisted class_meetings.
+    // Verify 07:00-18:00 window, no freshman non-NSTP Saturday classes, lunch breaks, max 4 days/week, and zero conflicts.
     $allMeetings = [];
+    $secDayIntervals = [];
     foreach ($result['scheduled'] as $item) {
         foreach ($item['meetings'] as $m) {
             $start = schedule_minutes($m['start_time']);
             $end = schedule_minutes($m['end_time']);
             check_rc($start >= 420 && $end <= 1080 && $end > $start, 'meeting within 07:00-18:00 window (' . $item['course_code'] . ')');
+            check_rc($m['day_of_week'] !== 'saturday', 'non-NSTP freshman course is not scheduled on Saturday (' . $item['course_code'] . ')');
+            $secDayIntervals[$item['section_code']][$m['day_of_week']][] = [$start, $end];
             foreach ($allMeetings as $other) {
                 if ($other['day_of_week'] !== $m['day_of_week'] || $start >= $other['_end'] || $end <= $other['_start']) {
                     continue;
@@ -242,6 +261,12 @@ try {
                 'instructor' => $item['instructor_name'],
                 'section' => $item['section_code'],
             ];
+        }
+    }
+    foreach ($secDayIntervals as $sec => $daysMap) {
+        check_rc(count($daysMap) <= 4, 'section ' . $sec . ' has at most 4 days per week');
+        foreach ($daysMap as $day => $intervals) {
+            check_rc(section_preserves_lunch_break($intervals, 0, 0), 'section ' . $sec . ' keeps lunch break on ' . $day);
         }
     }
     check_rc(count($allMeetings) > 0, 'zero room, instructor, or section conflicts across all ' . count($allMeetings) . ' generated meetings');
