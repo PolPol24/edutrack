@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const REBUILD_DATABASE = 'edutrack_rebuild_test';
+const REBUILD_DATABASE = 'edutrack_db';
 
 function rebuild_database(bool $selectDatabase = true): PDO
 {
