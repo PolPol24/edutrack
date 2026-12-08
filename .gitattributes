@@ -1,0 +1,3 @@
+.githooks/* text eol=lf
+database/edutrack_db.sql text eol=lf
+scripts/db-sync.mjs text eol=lf

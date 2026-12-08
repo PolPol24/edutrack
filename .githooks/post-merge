@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "${EDUTRACK_SKIP_DB_SYNC:-0}" = "1" ]; then
+  exit 0
+fi
+
+node scripts/db-sync.mjs import --if-changed

@@ -1,0 +1,9 @@
+#!/bin/sh
+if [ "${EDUTRACK_SKIP_DB_SYNC:-0}" = "1" ]; then
+  exit 0
+fi
+
+node scripts/db-sync.mjs export --quiet-if-offline
+if [ -f "database/edutrack_db.sql" ]; then
+  git add database/edutrack_db.sql
+fi

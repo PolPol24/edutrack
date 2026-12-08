@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prepare": "node scripts/db-sync.mjs setup-hooks && node scripts/db-sync.mjs import --if-changed",
+    "predev": "node scripts/db-sync.mjs import --if-changed",
     "dev": "next dev --port 3001",
     "build": "next build",
-    "prestart": "npm run build",
+    "prestart": "node scripts/db-sync.mjs import --if-changed && npm run build",
     "start": "next start --port 3001",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:export": "node scripts/db-sync.mjs export",
+    "db:import": "node scripts/db-sync.mjs import"
   },
   "dependencies": {
     "lucide-react": "0.400.0",
