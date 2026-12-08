@@ -7,17 +7,18 @@ require_once __DIR__ . '/../programs.php';
 require_once __DIR__ . '/../enrollment.php';
 require_once __DIR__ . '/../course_instructors.php';
 require_once __DIR__ . '/../course_contact_hours.php';
+require_once __DIR__ . '/../room_constraints.php';
 
 function course_catalog(PDO $pdo): array
 {
     $courses = $pdo->query(
         'SELECT c.course_id, c.course_code, c.course_name, c.course_description, c.credits,
-            c.lecture_hours, c.laboratory_hours, c.course_type,
+            c.lecture_hours, c.laboratory_hours, c.course_type, c.course_category,
             GROUP_CONCAT(p.program_id ORDER BY p.program_code) AS assigned_programs
          FROM courses c LEFT JOIN course_programs cp ON cp.course_id = c.course_id
          LEFT JOIN programs p ON p.program_id = cp.program_id
          GROUP BY c.course_id, c.course_code, c.course_name, c.course_description, c.credits,
-            c.lecture_hours, c.laboratory_hours, c.course_type
+            c.lecture_hours, c.laboratory_hours, c.course_type, c.course_category
          ORDER BY c.course_code'
     )->fetchAll();
     $prerequisites = [];
@@ -159,16 +160,19 @@ function save_course(PDO $pdo, array $body, ?int $id): int
 {
     [$values, $programs] = validated_course($pdo, $body);
     $hours = validated_course_contact_hours($body);
+    $category = array_key_exists('course_category', $body)
+        ? normalize_course_category((string)$body['course_category'], $values[0])
+        : ($id === null ? infer_course_category($values[0]) : null);
     $pdo->beginTransaction();
     enrollment_settings($pdo);
     if ($id === null) {
-        $insert = $pdo->prepare('INSERT INTO courses (course_code, course_name, course_description, credits) VALUES (?, ?, ?, ?)');
-        $insert->execute($values);
+        $insert = $pdo->prepare('INSERT INTO courses (course_code, course_name, course_description, credits, course_category) VALUES (?, ?, ?, ?, ?)');
+        $insert->execute([...$values, $category ?? infer_course_category($values[0])]);
         $id = (int)$pdo->lastInsertId();
     } else {
         lock_course($pdo, $id);
-        $update = $pdo->prepare('UPDATE courses SET course_code = ?, course_name = ?, course_description = ?, credits = ? WHERE course_id = ?');
-        $update->execute([...$values, $id]);
+        $update = $pdo->prepare('UPDATE courses SET course_code = ?, course_name = ?, course_description = ?, credits = ?, course_category = COALESCE(?, course_category) WHERE course_id = ?');
+        $update->execute([...$values, $category, $id]);
         $placeholders = implode(', ', array_fill(0, count($programs), '?'));
         $required=$pdo->prepare("SELECT 1 FROM checklist_courses cc JOIN reference_checklists rc USING(checklist_id) WHERE cc.course_id=? AND rc.program_id NOT IN ({$placeholders}) LIMIT 1");
         $required->execute([$id,...$programs]);

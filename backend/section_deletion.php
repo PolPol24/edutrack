@@ -57,7 +57,7 @@ function delete_atlas_section(PDO $pdo, array $section, int $actorId): void
     foreach ($previews as $preview) {
         $plan = json_decode($preview['plan_json'], true, flags: JSON_THROW_ON_ERROR);
         $referencesSection = (int)($plan['section_id'] ?? 0) === $id;
-        foreach (['approved', 'retakes', 'blocked', 'advance_options'] as $group) {
+        foreach (['approved', 'retakes', 'blocked', 'dropped', 'advance_options'] as $group) {
             foreach ($plan[$group] ?? [] as $course) {
                 if (isset($offeringIds[(int)($course['offering_id'] ?? 0)])) $referencesSection = true;
             }

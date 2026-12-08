@@ -17,6 +17,7 @@ type Course = {
   lecture_hours: number;
   laboratory_hours: number;
   course_type: "lecture_only" | "lecture_lab";
+  course_category?: "Major" | "GNED";
   instructors: string[];
 };
 type Catalog = { courses: Course[]; programs: Program[] };
@@ -95,6 +96,7 @@ export default function CourseCatalog({ registrarView = false }: { registrarView
       credits: form.get("credits"),
       lecture_hours: form.get("lecture_hours"),
       laboratory_hours: form.get("laboratory_hours"),
+      course_category: form.get("course_category"),
       program_ids: form.getAll("program_ids"),
       instructors: String(form.get("instructors") ?? "").split(/\r?\n/).filter(name => name.trim()),
     };
@@ -272,6 +274,12 @@ export default function CourseCatalog({ registrarView = false }: { registrarView
                     ))}
                   </div>
                 </fieldset>
+                <label className="block text-sm font-medium">Course category
+                  <select name="course_category" className={fieldClass} defaultValue={selected?.course_category ?? "Major"}>
+                    <option value="Major">Major</option>
+                    <option value="GNED">GNED (General Education)</option>
+                  </select>
+                </label>
                 <label className="block text-sm font-medium">Credits
                   <input name="credits" type="number" required min="0" max="999.99" step="0.01" className={fieldClass} defaultValue={selected?.credits} />
                 </label>

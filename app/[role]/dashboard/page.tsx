@@ -1,8 +1,9 @@
-import { Database, UserRound } from "lucide-react";
+import { BookOpen, Database, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ApplicationRevisionNotice from "@/components/application-revision-notice";
 import PortalPage from "@/components/portal-page";
+import { semesterLabel, type EnrollmentContext } from "@/lib/enrollment";
 import { atlasServerFetch, requirePortalRole } from "@/lib/server-session";
 import { isRestrictedApplicant, isRole, roleLabels, type Role } from "@/lib/session";
 
@@ -23,19 +24,60 @@ export default async function Dashboard({ params }: { params: { role: string } }
   const { note, iconClass } = dashboardDetails[role];
   const restricted = isRestrictedApplicant(user);
   const academic = response?.ok ? (await response.json()).settings as { academic_year_start: number | null; semester: number | null } : null;
+  const enrollmentResponse = role === "student" && !restricted ? await atlasServerFetch("enrollment.php") : null;
+  const enrollment = enrollmentResponse?.ok ? (await enrollmentResponse.json()) as EnrollmentContext : null;
 
   return (
     <PortalPage role={role} applicantOnly={restricted} title={<>Welcome, {user.name}</>}
       note={restricted ? "Student dashboard · Check your application status" : note}>
           {(
             <section aria-label="Enrollment information" className="mb-5 rounded-2xl border bg-white p-5">
-              <h2 className="font-semibold">{role === "student" ? "Enrollment information" : "Academic information"}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">{role === "student" ? "Enrollment information" : "Academic information"}</h2>
+                {role === "student" && !restricted && (
+                  <span className={user.isIrregular
+                    ? "inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"
+                    : "inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"}>
+                    {user.isIrregular ? "Irregular student" : "Regular student"}
+                  </span>
+                )}
+              </div>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 {role === "student" && !restricted && user.enrolledProgram && <><div><dt className="text-sm text-slate-500">Program</dt><dd className="mt-1 font-semibold">{user.enrolledProgram}</dd></div>
                 <div><dt className="text-sm text-slate-500">Section</dt><dd className="mt-1 font-semibold">{user.enrolledSection || "Awaiting section assignment"}{user.isIrregular ? " (Irregular)" : ""}</dd></div></>}
                 <div><dt className="text-sm text-slate-500">Academic year</dt><dd className="mt-1 font-semibold">{academic?.academic_year_start ? academic.academic_year_start + "–" + (academic.academic_year_start + 1) : academic ? "Not configured" : "Temporarily unavailable"}</dd></div>
-                <div><dt className="text-sm text-slate-500">Semester</dt><dd className="mt-1 font-semibold">{academic?.semester === 1 ? "First semester" : academic?.semester === 2 ? "Second semester" : academic?.semester === 3 ? "Midyear" : academic ? "Not configured" : "Temporarily unavailable"}</dd></div>
+                <div><dt className="text-sm text-slate-500">Semester</dt><dd className="mt-1 font-semibold">{academic?.semester ? semesterLabel(academic.semester) : academic ? "Not configured" : "Temporarily unavailable"}</dd></div>
+                {role === "student" && !restricted && enrollment && (
+                  <div>
+                    <dt className="text-sm text-slate-500">Term enrollment</dt>
+                    <dd className="mt-1 font-semibold">
+                      {enrollment.receipt ? (
+                        <span className="text-emerald-700">Confirmed · <Link href="/student/enrollment" className="text-blue-700 underline">View receipt</Link></span>
+                      ) : enrollment.available ? (
+                        <span className="text-amber-700">Pending confirmation</span>
+                      ) : (
+                        <span className="text-slate-600">Not open</span>
+                      )}
+                    </dd>
+                  </div>
+                )}
               </dl>
+            </section>
+          )}
+          {role === "student" && !restricted && enrollment?.available && !enrollment.receipt && (
+            <section aria-label="Enrollment confirmation" className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+              <div className="min-w-0 flex-1">
+                <h2 className="flex items-center gap-2 font-semibold text-blue-950">
+                  <BookOpen size={18} className="text-blue-600" aria-hidden="true" />
+                  Confirm your enrollment{academic?.semester ? ` for ${semesterLabel(academic.semester)}` : ""}
+                </h2>
+                <p className="mt-1.5 text-sm text-blue-900/80">
+                  Your available courses for your year level and semester have been pre-filled. Review your subjects, drop any you choose not to take, and confirm your enrollment.
+                </p>
+              </div>
+              <Link href="/student/enrollment" className="inline-flex shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                Review &amp; confirm enrollment
+              </Link>
             </section>
           )}
           {restricted ? (

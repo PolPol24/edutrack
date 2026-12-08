@@ -169,3 +169,18 @@ ALTER TABLE sections
     GENERATED ALWAYS AS (IF(is_active, section_letter, NULL)) STORED,
  DROP INDEX IF EXISTS uq_section,
  ADD UNIQUE INDEX IF NOT EXISTS uq_active_section (program_id, year_level, active_section_letter);
+
+CREATE TABLE IF NOT EXISTS enrollment_dropped_courses (
+ submission_id BIGINT UNSIGNED NOT NULL,
+ student_user_id BIGINT UNSIGNED NOT NULL,
+ course_id INT UNSIGNED NOT NULL,
+ term_id BIGINT UNSIGNED NOT NULL,
+ dropped_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY (submission_id, course_id),
+ UNIQUE KEY uq_atlas_dropped_course (student_user_id, term_id, course_id),
+ KEY ix_dropped_student_course (student_user_id, course_id),
+ FOREIGN KEY (submission_id) REFERENCES enrollment_submissions(submission_id) ON DELETE CASCADE,
+ FOREIGN KEY (student_user_id) REFERENCES users(user_id),
+ FOREIGN KEY (course_id) REFERENCES courses(course_id),
+ FOREIGN KEY (term_id) REFERENCES academic_terms(term_id)
+) ENGINE=InnoDB;

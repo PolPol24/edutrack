@@ -77,15 +77,15 @@ function enrollment_context(PDO $pdo, int $studentId, array $settings): array
         'receipt'=>$term ? enrollment_receipt($pdo,$studentId,(int)$term['term_id']) : null];
 }
 
-function enrollment_plan(PDO $pdo, int $studentId, array $settings, ?int $advanceId = null): array
+function enrollment_plan(PDO $pdo, int $studentId, array $settings, ?int $advanceId = null, array $droppedCourseIds = []): array
 {
     $context=enrollment_context($pdo,$studentId,$settings);
     if (!$context['available']) throw new RequestFailure(409,$context['message']);
     if ($context['receipt']) throw new RequestFailure(409,'Your enrollment for this term is already confirmed.');
-    return build_enrollment_plan($pdo, $studentId, $settings, $context, $advanceId);
+    return build_enrollment_plan($pdo, $studentId, $settings, $context, $advanceId, $droppedCourseIds);
 }
 
-function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array $context, ?int $advanceId = null): array
+function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array $context, ?int $advanceId = null, array $droppedCourseIds = []): array
 {
     $student=$context['student']; $term=$context['term'];
     $query=$pdo->prepare('SELECT rc.checklist_id,rc.source_sha256,rc.credit_threshold_basis,cc.*,c.credits,
@@ -101,6 +101,11 @@ function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array 
         WHERE r.student_user_id=? AND (t.academic_year_start < ? OR (t.academic_year_start=? AND t.semester < ?))
         ORDER BY t.academic_year_start DESC,t.semester DESC,r.result_id DESC LOCK IN SHARE MODE');
     $query->execute([$studentId,$term['academic_year_start'],$term['academic_year_start'],$term['semester']]); $history=$query->fetchAll();
+    $query=$pdo->prepare('SELECT DISTINCT d.course_id FROM enrollment_dropped_courses d JOIN academic_terms t USING(term_id)
+        WHERE d.student_user_id=? AND (t.academic_year_start < ? OR (t.academic_year_start=? AND t.semester < ?))
+        ORDER BY d.course_id LOCK IN SHARE MODE');
+    $query->execute([$studentId,$term['academic_year_start'],$term['academic_year_start'],$term['semester']]);
+    $previouslyDropped=array_fill_keys(array_map('intval',$query->fetchAll(PDO::FETCH_COLUMN)),true);
     $passed=[]; $latest=[]; $attempted=[];
     foreach ($history as $result) {
         $id=(int)$result['course_id']; $latest[$id] ??= $result['result_status'];
@@ -137,7 +142,7 @@ function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array 
     foreach ($curriculum as $course) {
         $id=(int)$course['course_id'];
         $isDefault=(int)$course['year_level']===(int)$student['section_year'] && (int)$course['semester']===(int)$term['semester'];
-        $isRetake=!isset($passed[$id]) && ($latest[$id] ?? '')==='failed';
+        $isRetake=!isset($passed[$id]) && (($latest[$id] ?? '')==='failed' || isset($previouslyDropped[$id]));
         $isAdvance = $mayTakeNextYear && !$isDefault && !$isRetake && !isset($passed[$id])
             && (int)$course['year_level'] === (int)$student['section_year'] + 1;
         if (!$isDefault && !$isRetake && !$isAdvance) continue;
@@ -184,6 +189,29 @@ function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array 
         elseif ($isRetake) $retakes[]=$row;
         else $approved[]=$row;
     }
+    $normalizedDrops=[];
+    foreach ($droppedCourseIds as $courseId) {
+        if (!is_int($courseId) || $courseId < 1) {
+            throw new RequestFailure(422, 'Choose valid subjects to drop from your enrollment.');
+        }
+        $normalizedDrops[$courseId] = true;
+    }
+    $eligibleIds = array_fill_keys(array_column([...$approved, ...$retakes], 'course_id'), true);
+    foreach (array_keys($normalizedDrops) as $dropId) {
+        if (!isset($eligibleIds[$dropId])) {
+            throw new RequestFailure(409, 'One or more dropped subjects are not available in your current enrollment plan. Refresh to review your options.');
+        }
+    }
+    $dropped=[];
+    $keepCourse = static function (array $course) use ($normalizedDrops, &$dropped): bool {
+        if (isset($normalizedDrops[$course['course_id']])) {
+            $dropped[] = $course;
+            return false;
+        }
+        return true;
+    };
+    $approved = array_values(array_filter($approved, $keepCourse));
+    $retakes = array_values(array_filter($retakes, $keepCourse));
     $advanceCourse = $advanceOptions[$advanceId] ?? null;
     if ($advanceId !== null && $advanceCourse === null) {
         throw new RequestFailure(409, 'A selected next-year subject is no longer eligible. Refresh to see your options.');
@@ -191,20 +219,31 @@ function build_enrollment_plan(PDO $pdo, int $studentId, array $settings, array 
     $plan=['term_id'=>(int)$term['term_id'],'academic_year'=>$term['academic_year_start'].'–'.((int)$term['academic_year_start']+1),
         'semester'=>(int)$term['semester'],'section_id'=>(int)$student['section_id'],
         'section'=>$student['program_code'].'-'.$student['section_year'].$student['section_letter'],
-        'approved'=>$approved,'retakes'=>$retakes,'blocked'=>$blocked,'completed'=>$completed,
+        'approved'=>$approved,'retakes'=>$retakes,'dropped'=>$dropped,'blocked'=>$blocked,'completed'=>$completed,
         'advance_options'=>array_values($advanceOptions),'advance_course'=>$advanceCourse,
         'total_credits'=>array_sum(array_column([...$approved,...$retakes],'credits')) + ($advanceCourse['credits'] ?? 0),
-        'evidence_hash'=>hash('sha256',json_encode([$student,$curriculum,$history,$rules,$settings['course_enrollment_status']],JSON_THROW_ON_ERROR))];
+        'evidence_hash'=>hash('sha256',json_encode([$student,$curriculum,$history,$previouslyDropped,$rules,$settings['course_enrollment_status']],JSON_THROW_ON_ERROR))];
     $plan['plan_hash']=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));
     return $plan;
 }
 
-function create_enrollment_preview(PDO $pdo, int $studentId, array $settings, mixed $advanceId = null): array
+function create_enrollment_preview(PDO $pdo, int $studentId, array $settings, mixed $advanceId = null, mixed $droppedCourseIds = []): array
 {
     if ($advanceId !== null && (!is_int($advanceId) || $advanceId < 1)) {
         throw new RequestFailure(422, 'Choose at most one next-year subject from the enrollment options.');
     }
-    $plan=enrollment_plan($pdo,$studentId,$settings,$advanceId); $id=bin2hex(random_bytes(16));
+    if (!is_array($droppedCourseIds)) {
+        throw new RequestFailure(422, 'Choose valid subjects to drop from your enrollment.');
+    }
+    $normalizedDrops = [];
+    foreach ($droppedCourseIds as $courseId) {
+        if (!is_int($courseId) || $courseId < 1) {
+            throw new RequestFailure(422, 'Choose valid subjects to drop from your enrollment.');
+        }
+        $normalizedDrops[$courseId] = $courseId;
+    }
+    ksort($normalizedDrops);
+    $plan=enrollment_plan($pdo,$studentId,$settings,$advanceId,array_values($normalizedDrops)); $id=bin2hex(random_bytes(16));
     $pdo->prepare('INSERT INTO enrollment_previews(preview_id,student_user_id,term_id,plan_hash,plan_json,expires_at) VALUES (?,?,?,?,?,DATE_ADD(NOW(),INTERVAL 15 MINUTE))')
         ->execute([$id,$studentId,$plan['term_id'],$plan['plan_hash'],json_encode($plan,JSON_THROW_ON_ERROR)]);
     return ['preview_id'=>$id,'plan'=>$plan];
@@ -227,16 +266,31 @@ function confirm_enrollment(PDO $pdo, int $studentId, array $settings, array $bo
     foreach ($existing as $row) if ((int)$row['term_id']===(int)$preview['term_id']) return enrollment_receipt($pdo,$studentId,(int)$preview['term_id']);
     if (!$preview['unexpired']) throw new RequestFailure(409,'Your preview expired. Generate a new preview before confirming.');
     $reviewed = json_decode($preview['plan_json'], true, flags: JSON_THROW_ON_ERROR);
-    $plan=enrollment_plan($pdo,$studentId,$settings,$reviewed['advance_course']['course_id'] ?? null);
+    $droppedIds = array_map(static fn(array $course): int => (int)$course['course_id'], $reviewed['dropped'] ?? []);
+    $plan=enrollment_plan($pdo,$studentId,$settings,$reviewed['advance_course']['course_id'] ?? null,$droppedIds);
     if (!hash_equals($plan['plan_hash'],$hash)) throw new RequestFailure(409,'Enrollment availability or academic records changed. Review a new preview before confirming.');
     $selected=[...$plan['approved'],...$plan['retakes']];
     if ($plan['advance_course']) $selected[] = $plan['advance_course'];
-    if (!$selected) throw new RequestFailure(409,'No eligible subjects are available for confirmation. Contact the registrar.');
+    if (!$selected) {
+        throw new RequestFailure(409, $plan['dropped']
+            ? 'Keep at least one available subject to confirm your enrollment.'
+            : 'No eligible subjects are available for confirmation. Contact the registrar.');
+    }
     $pdo->prepare('INSERT INTO enrollment_submissions(student_user_id,term_id,section_id,preview_id,idempotency_key,plan_hash,total_credits,plan_json) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([$studentId,$plan['term_id'],$plan['section_id'],$previewId,$key,$hash,$plan['total_credits'],json_encode($plan,JSON_THROW_ON_ERROR)]);
     $submission=(int)$pdo->lastInsertId();
     save_enrollment_courses($pdo, $selected, $submission, $studentId, $plan['term_id']);
-    enrollment_audit($pdo,$studentId,$studentId,'enrollment_confirmed',['submission_id'=>$submission,'preview_id'=>$previewId,'plan_hash'=>$hash,'courses'=>count($selected),'credits'=>$plan['total_credits']]);
+    if ($plan['dropped']) {
+        $insertDrop = $pdo->prepare('INSERT INTO enrollment_dropped_courses(submission_id,student_user_id,course_id,term_id) VALUES (?,?,?,?)');
+        foreach ($plan['dropped'] as $course) {
+            $insertDrop->execute([$submission, $studentId, $course['course_id'], $plan['term_id']]);
+        }
+    }
+    enrollment_audit($pdo,$studentId,$studentId,'enrollment_confirmed',[
+        'submission_id'=>$submission,'preview_id'=>$previewId,'plan_hash'=>$hash,
+        'courses'=>count($selected),'credits'=>$plan['total_credits'],
+        'dropped_course_ids'=>array_column($plan['dropped'],'course_id'),
+    ]);
     return enrollment_receipt($pdo,$studentId,$plan['term_id']);
 }
 

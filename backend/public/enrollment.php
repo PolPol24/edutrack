@@ -14,7 +14,7 @@ try {
     } else {
         $body=request_json();
         $result=match ($body['action'] ?? '') {
-            'preview'=>create_enrollment_preview($pdo,$id,$settings,$body['advance_course_id'] ?? null),
+            'preview'=>create_enrollment_preview($pdo,$id,$settings,$body['advance_course_id'] ?? null,$body['dropped_course_ids'] ?? []),
             'confirm'=>['receipt'=>confirm_enrollment($pdo,$id,$settings,$body)],
             'confirm_conditional'=>['receipt'=>confirm_conditional_courses($pdo,$id,$settings,$body)],
             default=>throw new RequestFailure(422,'Choose preview or confirm.'),

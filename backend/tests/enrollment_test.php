@@ -346,6 +346,55 @@ try {
     replace_course_instructors($pdo, $staffCourse, []);
     $staff->execute([$staffingTerm,$staffCourse]);
     verify(array_column($staff->fetchAll(),'instructor_id','section_letter')===$filled,'removing a name from the course pool preserves historical offering assignments');
+
+    // Test dropping available courses during enrollment confirmation and irregular student detection.
+    $pdo->exec("UPDATE academic_settings SET academic_year_start=9002,semester=1,course_enrollment_status='ongoing' WHERE settings_id=1");
+    $dropSettings = enrollment_settings($pdo);
+    $dropTerm = test_term(9002, 1);
+    $pdo->exec("INSERT INTO sections(program_id,year_level,section_letter) VALUES ('CS-02',1,'Y')");
+    $dropSection = (int)$pdo->lastInsertId();
+    prepare_test_offerings('CS-02', 1, 1, $dropSection, $dropTerm);
+    $dropStudent = test_student('CS-02', 1, $dropSection);
+    $accountQuery = $pdo->prepare(ATLAS_ACCOUNT_SELECT . ' WHERE u.user_id=?');
+    $accountQuery->execute([$dropStudent]);
+    verify(public_viewer($accountQuery->fetch())['isIrregular'] === false, 'a new student starts as regular before dropping courses');
+    $fullPlan = enrollment_plan($pdo, $dropStudent, $dropSettings);
+    $dropCourseId = $fullPlan['approved'][0]['course_id'];
+    $dropCourseCredits = $fullPlan['approved'][0]['credits'];
+    rejected(fn() => create_enrollment_preview($pdo, $dropStudent, $dropSettings, null, [999999]), 'dropping a non-eligible course is rejected');
+    rejected(fn() => create_enrollment_preview($pdo, $dropStudent, $dropSettings, null, ['bad']), 'dropping a non-integer course id is rejected');
+    $allIds = array_column($fullPlan['approved'], 'course_id');
+    $dropAllPreview = create_enrollment_preview($pdo, $dropStudent, $dropSettings, null, $allIds);
+    rejected(fn() => confirm_enrollment($pdo, $dropStudent, $dropSettings, body_for($dropAllPreview)), 'confirming with all available courses dropped is rejected');
+    $dropPreview = create_enrollment_preview($pdo, $dropStudent, $dropSettings, null, [$dropCourseId]);
+    verify(count($dropPreview['plan']['approved']) === count($fullPlan['approved']) - 1
+        && count($dropPreview['plan']['dropped']) === 1
+        && $dropPreview['plan']['dropped'][0]['course_id'] === $dropCourseId
+        && (float)$dropPreview['plan']['total_credits'] === (float)$fullPlan['total_credits'] - (float)$dropCourseCredits,
+        'dropping an available course excludes it from approved courses and total credits');
+    $dropReceipt = confirm_enrollment($pdo, $dropStudent, $dropSettings, body_for($dropPreview));
+    verify(!in_array($dropCourseId, $dropReceipt['active_course_ids'], true)
+        && count($dropReceipt['plan']['dropped']) === 1
+        && $dropReceipt['plan']['dropped'][0]['course_id'] === $dropCourseId,
+        'confirmed enrollment omits dropped courses from active enrollments and retains them in the receipt');
+    $accountQuery->execute([$dropStudent]);
+    verify(public_viewer($accountQuery->fetch())['isIrregular'] === true, 'dropping an available course during enrollment marks the student irregular on the dashboard');
+    $pdo->exec("UPDATE academic_settings SET academic_year_start=9003,semester=1,course_enrollment_status='ongoing' WHERE settings_id=1");
+    $nextYearSettings = enrollment_settings($pdo);
+    $nextYearTerm = test_term(9003, 1);
+    $pdo->exec("INSERT INTO sections(program_id,year_level,section_letter) VALUES ('CS-02',2,'Y')");
+    $nextYearSection = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE users SET year_level=2 WHERE user_id=?')->execute([$dropStudent]);
+    $pdo->prepare('UPDATE student_sections SET section_id=? WHERE student_user_id=?')->execute([$nextYearSection, $dropStudent]);
+    prepare_test_offerings('CS-02', 2, 1, $nextYearSection, $nextYearTerm);
+    prepare_test_offerings('CS-02', 1, 1, $dropSection, $nextYearTerm);
+    $nextYearPlan = enrollment_plan($pdo, $dropStudent, $nextYearSettings);
+    verify(in_array($dropCourseId, array_column($nextYearPlan['retakes'], 'course_id'), true), 'a previously dropped course is offered as a retake in a future term');
+    $pdo->prepare("INSERT INTO student_course_results(student_user_id,course_id,term_id,result_status,recorded_by_user_id) VALUES (?,?,?,'passed',?)")
+        ->execute([$dropStudent, $dropCourseId, $nextYearTerm, $dropStudent]);
+    $accountQuery->execute([$dropStudent]);
+    verify(public_viewer($accountQuery->fetch())['isIrregular'] === false, 'passing the previously dropped course clears the irregular flag');
+
     $pdo->rollBack(); echo "{$checks} checks passed. All test records and settings rolled back.\n";
 } catch (Throwable $error) {
     if ($pdo->inTransaction()) $pdo->rollBack(); fwrite(STDERR,$error->getMessage().PHP_EOL.$error->getTraceAsString().PHP_EOL); exit(1);

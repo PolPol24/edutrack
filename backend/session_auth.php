@@ -5,26 +5,44 @@ require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/http.php';
 
 const ATLAS_SESSION = 'edutrack_rebuild_session';
-const ATLAS_SESSION_TIMEOUT = 1800;
+const ATLAS_SESSION_COOKIE_LIFETIME = 315360000; // 10 years (persistent across browser/mobile restarts)
 
 const ATLAS_ACCOUNT_SELECT = "SELECT u.user_id, u.full_name, u.email, u.role, u.password_hash, u.must_change_password, u.password_version,
     a.request_status, a.revision_reasons, p.program_name AS enrolled_program,
     CONCAT(p.program_code, '-', s.year_level, s.section_letter) AS enrolled_section,
-    EXISTS (
-        SELECT 1 FROM student_course_results result
-        JOIN course_programs cp ON cp.course_id = result.course_id AND cp.program_id = u.program_id
-        JOIN academic_terms rt ON rt.term_id = result.term_id
-        JOIN academic_settings settings ON settings.settings_id = 1
-        WHERE result.student_user_id = u.user_id AND result.result_status IN ('failed', 'incomplete', 'dropped')
-            AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
-                OR (rt.academic_year_start, rt.semester) <= (settings.academic_year_start, settings.semester))
-            AND NOT EXISTS (
-                SELECT 1 FROM student_course_results completed JOIN academic_terms ct ON ct.term_id = completed.term_id
-                WHERE completed.student_user_id = u.user_id AND completed.course_id = result.course_id
-                    AND completed.result_status = 'passed'
-                    AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
-                        OR (ct.academic_year_start, ct.semester) <= (settings.academic_year_start, settings.semester))
-            )
+    (
+        EXISTS (
+            SELECT 1 FROM student_course_results result
+            JOIN course_programs cp ON cp.course_id = result.course_id AND cp.program_id = u.program_id
+            JOIN academic_terms rt ON rt.term_id = result.term_id
+            JOIN academic_settings settings ON settings.settings_id = 1
+            WHERE result.student_user_id = u.user_id AND result.result_status IN ('failed', 'incomplete', 'dropped')
+                AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
+                    OR (rt.academic_year_start, rt.semester) <= (settings.academic_year_start, settings.semester))
+                AND NOT EXISTS (
+                    SELECT 1 FROM student_course_results completed JOIN academic_terms ct ON ct.term_id = completed.term_id
+                    WHERE completed.student_user_id = u.user_id AND completed.course_id = result.course_id
+                        AND completed.result_status = 'passed'
+                        AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
+                            OR (ct.academic_year_start, ct.semester) <= (settings.academic_year_start, settings.semester))
+                )
+        )
+        OR EXISTS (
+            SELECT 1 FROM enrollment_dropped_courses dropped
+            JOIN course_programs cp ON cp.course_id = dropped.course_id AND cp.program_id = u.program_id
+            JOIN academic_terms dt ON dt.term_id = dropped.term_id
+            JOIN academic_settings settings ON settings.settings_id = 1
+            WHERE dropped.student_user_id = u.user_id
+                AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
+                    OR (dt.academic_year_start, dt.semester) <= (settings.academic_year_start, settings.semester))
+                AND NOT EXISTS (
+                    SELECT 1 FROM student_course_results completed JOIN academic_terms ct ON ct.term_id = completed.term_id
+                    WHERE completed.student_user_id = u.user_id AND completed.course_id = dropped.course_id
+                        AND completed.result_status = 'passed'
+                        AND (settings.academic_year_start IS NULL OR settings.semester IS NULL
+                            OR (ct.academic_year_start, ct.semester) <= (settings.academic_year_start, settings.semester))
+                )
+        )
     ) AS is_irregular
     FROM users u LEFT JOIN student_applications a ON a.created_user_id = u.user_id
     LEFT JOIN programs p ON p.program_id = u.program_id
@@ -37,7 +55,7 @@ function start_atlas_session(): void
         return;
     }
     ini_set('session.use_strict_mode', '1');
-    ini_set('session.gc_maxlifetime', (string)ATLAS_SESSION_TIMEOUT);
+    ini_set('session.gc_probability', '0');
     $sessionDirectory = __DIR__ . '/.sessions';
     if (!is_dir($sessionDirectory) && !mkdir($sessionDirectory, 0700) && !is_dir($sessionDirectory)) {
         throw new RuntimeException('The Atlas session directory is unavailable.');
@@ -45,7 +63,7 @@ function start_atlas_session(): void
     session_save_path($sessionDirectory);
     session_name(ATLAS_SESSION);
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => ATLAS_SESSION_COOKIE_LIFETIME,
         'path' => '/',
         'httponly' => true,
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
@@ -76,8 +94,7 @@ function atlas_session_account(): ?array
     }
     start_atlas_session();
     $userId = (int)($_SESSION['user_id'] ?? 0);
-    $lastActivity = (int)($_SESSION['last_activity'] ?? 0);
-    if ($userId < 1 || time() - $lastActivity >= ATLAS_SESSION_TIMEOUT) {
+    if ($userId < 1) {
         end_atlas_session();
         return null;
     }
@@ -88,7 +105,6 @@ function atlas_session_account(): ?array
         end_atlas_session();
         return null;
     }
-    $_SESSION['last_activity'] = time();
     return $account;
 }
 
@@ -112,7 +128,6 @@ function set_atlas_viewer(array $account): void
     $_SESSION = [
         'user_id' => (int)$account['user_id'],
         'password_version' => (int)$account['password_version'],
-        'last_activity' => time(),
     ];
 }
 

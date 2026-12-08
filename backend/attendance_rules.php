@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/room_constraints.php';
+
 // Every published weekly schedule is validated and saved as one offering.
 function schedule_minutes(string $time): int
 {
@@ -30,7 +32,13 @@ function validate_weekly_schedule(array $meetings, array $allocation, array $roo
         $end = schedule_minutes((string)($row['end_time'] ?? ''));
         if ($start < 420 || $end > 1080 || $end <= $start) throw new DomainException('Classes must start at or after 7:00 AM and end by 6:00 PM.');
         if (!array_key_exists($room, $rooms)) throw new DomainException('Choose a registered room.');
-        if ($type === 'laboratory' && !$rooms[$room]) throw new DomainException('Laboratory sessions require a laboratory room.');
+        $roomMeta = is_array($rooms[$room])
+            ? $rooms[$room]
+            : ['room_number' => $room, 'is_laboratory' => (bool)$rooms[$room], 'allowed_programs' => [], 'allowed_course_categories' => []];
+        $eligibilityIssue = room_eligibility_issue($roomMeta, $allocation, $type);
+        if ($eligibilityIssue !== null) {
+            throw new DomainException($eligibilityIssue);
+        }
         foreach ($normalized as $previous) {
             if ($previous['day_of_week'] === $day && $start < schedule_minutes($previous['end_time']) && $end > schedule_minutes($previous['start_time'])) {
                 throw new DomainException('This offering has overlapping sessions; the section and instructor cannot attend both.');

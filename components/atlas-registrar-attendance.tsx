@@ -203,7 +203,7 @@ export default function RegistrarAttendancePage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
+    <div className="flex min-h-screen bg-slate-50 print:bg-white">
       <Sidebar role="registrar" />
       <main className="min-w-0 flex-1 p-5 pb-24 sm:p-8 lg:ml-64 lg:pb-8">
         <div className="mx-auto max-w-7xl">

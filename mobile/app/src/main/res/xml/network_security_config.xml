@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Block cleartext HTTP everywhere by default -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <!-- Allow cleartext HTTP only for the configured EduTrack local servers -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.1.61</domain>
+        <domain includeSubdomains="false">edutrack.local</domain>
+    </domain-config>
+</network-security-config>

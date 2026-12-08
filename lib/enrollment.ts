@@ -6,7 +6,7 @@ export type EnrollmentCourse = {
 };
 export type EnrollmentPlan = {
   term_id: number; academic_year: string; semester: number; section_id: number; section: string;
-  approved: EnrollmentCourse[]; retakes: EnrollmentCourse[]; blocked: EnrollmentCourse[];
+  approved: EnrollmentCourse[]; retakes: EnrollmentCourse[]; dropped?: EnrollmentCourse[]; blocked: EnrollmentCourse[];
   completed: EnrollmentCourse[]; advance_options?: EnrollmentCourse[]; advance_course?: EnrollmentCourse | null;
   total_credits: number; plan_hash: string;
 };

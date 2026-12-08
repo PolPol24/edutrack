@@ -4,6 +4,7 @@ require_once __DIR__ . '/../session_auth.php';
 require_once __DIR__ . '/../enrollment.php';
 require_once __DIR__ . '/../course_instructors.php';
 require_once __DIR__ . '/../offering_schedules.php';
+require_once __DIR__ . '/../schedule_generator.php';
 
 function enrollment_management_catalog(PDO $pdo, array $settings): array
 {
@@ -22,6 +23,25 @@ function enrollment_management_catalog(PDO $pdo, array $settings): array
             LEFT JOIN instructors i ON i.instructor_id = co.instructor_id
             WHERE co.term_id=? AND s.is_active=TRUE ORDER BY section_name,c.course_code");
         $query->execute([$term['term_id']]); $offerings=$query->fetchAll();
+        if ($offerings) {
+            $ids = array_column($offerings, 'offering_id');
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $mQuery = $pdo->prepare("SELECT meeting_id, offering_id, session_type, day_of_week, start_time, end_time, room
+                FROM class_meetings
+                WHERE is_active = 1 AND offering_id IN ({$placeholders})
+                ORDER BY FIELD(day_of_week, 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'), start_time");
+            $mQuery->execute($ids);
+            $byOffering = [];
+            foreach ($mQuery->fetchAll() as $meeting) {
+                $byOffering[(int)$meeting['offering_id']][] = $meeting;
+            }
+            foreach ($offerings as &$offering) {
+                $offering['meetings'] = !empty($offering['schedule_published'])
+                    ? ($byOffering[(int)$offering['offering_id']] ?? [])
+                    : [];
+            }
+            unset($offering);
+        }
     }
     $results=[];
     if (isset($_GET['student_user_id'])) {
@@ -53,9 +73,23 @@ try {
         if (!$term) throw new RequestFailure(409,'Ask the administrator to configure the active academic year and semester first.');
         if ($action==='prepare') {
             $assignment = prepare_curriculum_offerings($pdo, $term);
-            $result = ['message' => sprintf('%d offerings prepared, %d existing offerings assigned an instructor.', $assignment['prepared'], $assignment['staffed']),
-                'pending_instructors' => $assignment['pending']];
+            $pdo->query('SELECT lock_id FROM scheduling_lock WHERE lock_id=1 FOR UPDATE')->fetch();
+            $scheduling = generate_offering_schedules($pdo);
+            $scheduledCount = $scheduling['summary']['scheduled_count'];
+            $unscheduledCount = $scheduling['summary']['unscheduled_count'];
+            $result = [
+                'message' => sprintf(
+                    '%d offerings prepared, %d existing offerings assigned an instructor, %d schedules automatically generated%s.',
+                    $assignment['prepared'],
+                    $assignment['staffed'],
+                    $scheduledCount,
+                    $unscheduledCount > 0 ? " ({$unscheduledCount} still need room/time slots)" : ''
+                ),
+                'pending_instructors' => $assignment['pending'],
+                'scheduling' => $scheduling,
+            ];
             $body['assignments'] = $assignment;
+            $body['scheduling_summary'] = $scheduling['summary'];
         } elseif ($action==='offering') {
             $section=filter_var($body['section_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             $course=filter_var($body['course_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);

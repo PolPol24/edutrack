@@ -1,7 +1,60 @@
 export const scheduleDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
-export type Room = { room_id: number; room_number: string; room_name?: string | null; is_laboratory: boolean | number };
-export type Offering = { offering_id: number; section_code: string; course_code: string; course_title: string; instructor_name: string | null; schedule_published: boolean | number; lecture_minutes: number | null; laboratory_minutes: number | null; source_reference: string | null; term_start?: string; term_end?: string };
+export const roomCourseCategories = ["Major", "GNED", "Laboratory"] as const;
+export type Room = {
+  room_id: number;
+  room_number: string;
+  room_name?: string | null;
+  is_laboratory: boolean | number;
+  allowed_programs?: string[];
+  allowed_course_categories?: string[];
+};
+export type Offering = {
+  offering_id: number;
+  section_code: string;
+  program_code?: string;
+  course_code: string;
+  course_title: string;
+  course_category?: string;
+  instructor_name: string | null;
+  schedule_published: boolean | number;
+  lecture_minutes: number | null;
+  laboratory_minutes: number | null;
+  source_reference: string | null;
+  term_start?: string;
+  term_end?: string;
+};
 export type ScheduleMeeting = { meeting_id?: number; offering_id: number; session_type: string | null; day_of_week: string; start_time: string; end_time: string; room: string };
+
+export function offeringProgramCode(offering: Pick<Offering, "program_code" | "section_code">): string {
+  if (offering.program_code?.trim()) return offering.program_code.trim();
+  const match = offering.section_code.trim().match(/^(.+?)-\d+[A-Z]$/i);
+  return match ? match[1] : "";
+}
+
+export function effectiveSessionCategory(offering: Pick<Offering, "course_category" | "course_code">, sessionType: string | null): string {
+  if (sessionType === "laboratory") return "Laboratory";
+  if (offering.course_category?.trim()) return offering.course_category.trim();
+  const upper = offering.course_code.trim().toUpperCase();
+  if (["GNED", "NSTP", "PATHFIT", "CVSU"].some(prefix => upper.startsWith(prefix))) return "GNED";
+  return "Major";
+}
+
+export function roomEligibilityIssue(room: Room, offering: Pick<Offering, "program_code" | "section_code" | "course_category" | "course_code">, sessionType: string | null): string | null {
+  if (sessionType === "laboratory" && !Number(room.is_laboratory)) {
+    return "laboratory sessions require a laboratory room.";
+  }
+  const allowedPrograms = room.allowed_programs ?? [];
+  const programCode = offeringProgramCode(offering);
+  if (allowedPrograms.length > 0 && programCode && !allowedPrograms.some(p => p.toLowerCase() === programCode.toLowerCase())) {
+    return `room ${room.room_number} only allows programs [${allowedPrograms.join(", ")}] (offering is ${programCode}).`;
+  }
+  const allowedCategories = room.allowed_course_categories ?? [];
+  const neededCategory = effectiveSessionCategory(offering, sessionType);
+  if (allowedCategories.length > 0 && !allowedCategories.some(c => c.toLowerCase() === neededCategory.toLowerCase())) {
+    return `room ${room.room_number} only allows categories [${allowedCategories.join(", ")}] (session requires ${neededCategory}).`;
+  }
+  return null;
+}
 
 export function minutesOf(value: string): number {
   if (!/^([01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(value)) return NaN;
@@ -51,7 +104,10 @@ export function scheduleDraftIssues(offering: Offering, instructor: string, rows
     else if (start < 420 || end > 1080 || end <= start) issues.push(`${name}: use a positive time range between 7:00 AM and 6:00 PM.`);
     const room = rooms.find(r => r.room_number === row.room);
     if (!room) issues.push(`${name}: choose a registered room.`);
-    else if (row.session_type === "laboratory" && !Number(room.is_laboratory)) issues.push(`${name}: laboratory sessions require a laboratory room.`);
+    else {
+      const eligibility = roomEligibilityIssue(room, offering, row.session_type);
+      if (eligibility) issues.push(`${name}: ${eligibility}`);
+    }
     for (const other of rows.slice(0, index)) {
       if (row.day_of_week === other.day_of_week && start < minutesOf(other.end_time) && end > minutesOf(other.start_time)) issues.push(`${name}: overlaps another session in this offering.`);
     }
