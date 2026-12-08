@@ -1,3 +1,4 @@
 .githooks/* text eol=lf
 database/edutrack_db.sql text eol=lf
-scripts/db-sync.mjs text eol=lf
+scripts/*.mjs text eol=lf
+edutrack-start.cmd text eol=crlf
