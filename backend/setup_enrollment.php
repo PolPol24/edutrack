@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/database.php';
 
 try {
-    $pdo = rebuild_database(); // Atlas only: never connects to edutrack_db.
+    $pdo = rebuild_database(); // Targets edutrack_db.
     $sql = file_get_contents(__DIR__ . '/../database/enrollment.sql');
     foreach (preg_split('/;\s*(?:\r?\n|$)/', $sql, -1, PREG_SPLIT_NO_EMPTY) as $statement) $pdo->exec($statement);
     $pdo->exec(file_get_contents(__DIR__ . '/../database/course_contact_hours.sql'));

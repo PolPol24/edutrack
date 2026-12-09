@@ -9,11 +9,41 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const dumpPath = path.join(rootDir, "database", "edutrack_db.sql");
 const hashPath = path.join(rootDir, ".git", ".edutrack-db-hash");
 
-const dbName = "edutrack_db";
-const dbHost = "127.0.0.1";
-const dbPort = process.env.EDUTRACK_REBUILD_DB_PORT || "3306";
-const dbUser = process.env.EDUTRACK_REBUILD_DB_USER || "root";
-const dbPassword = process.env.EDUTRACK_REBUILD_DB_PASSWORD || "";
+function loadDotEnv() {
+  const values = {};
+  for (const name of [".env", ".env.local"]) {
+    const file = path.join(rootDir, name);
+    if (!fs.existsSync(file)) continue;
+    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const idx = trimmed.indexOf("=");
+      if (idx === -1) continue;
+      const key = trimmed.slice(0, idx).trim();
+      let val = trimmed.slice(idx + 1).trim();
+      if (val.length >= 2 && ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))) {
+        val = val.slice(1, -1);
+      }
+      if (key) values[key] = val;
+    }
+  }
+  return values;
+}
+
+const dotEnv = loadDotEnv();
+const envVal = (keys, fallback) => {
+  for (const key of keys) {
+    const val = process.env[key] ?? dotEnv[key];
+    if (val !== undefined && String(val).trim() !== "") return String(val).trim();
+  }
+  return fallback;
+};
+
+const dbName = envVal(["EDUTRACK_DB_NAME", "EDUTRACK_REBUILD_DB_NAME"], "edutrack_db");
+const dbHost = envVal(["EDUTRACK_REBUILD_DB_HOST", "EDUTRACK_DB_HOST"], "127.0.0.1");
+const dbPort = envVal(["EDUTRACK_REBUILD_DB_PORT", "EDUTRACK_DB_PORT"], "3306");
+const dbUser = envVal(["EDUTRACK_REBUILD_DB_USER", "EDUTRACK_DB_USER"], "root");
+const dbPassword = envVal(["EDUTRACK_REBUILD_DB_PASSWORD", "EDUTRACK_DB_PASSWORD"], "");
 
 function findBinary(name, envOverride, xamppPath) {
   if (envOverride && fs.existsSync(envOverride)) return envOverride;

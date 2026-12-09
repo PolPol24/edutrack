@@ -48,6 +48,19 @@ try {
     };
     $a1=$offering('A',1,$terms[0]); $a2=$offering('A',2,$terms[0]);
     $b1=$offering('B',1,$terms[0]); $b3=$offering('B',3,$terms[0]); $oldA=$offering('A',1,$terms[1]);
+    // Attach a published class meeting, kiosk, attendance session, and attendance record to section A
+    // to ensure FK RESTRICT chains in attendance/scheduling are cleaned up atomically.
+    $roomNo = 'RM-' . $tag;
+    $pdo->prepare('INSERT INTO rooms(room_number,room_name,is_laboratory) VALUES (?,?,0)')->execute([$roomNo,'Deletion room']);
+    $pdo->prepare("INSERT INTO class_meetings(offering_id,day_of_week,start_time,end_time,room,session_type,is_active) VALUES (?,'monday','08:00:00','10:00:00',?,'lecture',1)")->execute([$a1['offering_id'],$roomNo]);
+    $meetingId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_kiosks(room,kiosk_name,secret_hash,kiosk_status) VALUES (?,'Test Kiosk',?,'active')")->execute([$roomNo,hash('sha256',$tag)]);
+    $kioskId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_sessions(meeting_id,kiosk_id,session_date,starts_at,ends_at,attendance_deadline,grace_minutes) VALUES (?,?,'2099-01-05','2099-01-05 08:00:00','2099-01-05 10:00:00','2099-01-05 09:00:00',10)")->execute([$meetingId,$kioskId]);
+    $sessionId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_records(session_id,student_user_id,attendance_status,verification_method) VALUES (?,?,'present','staff_verified')")->execute([$sessionId,$students['A']]);
+    $attendanceId = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO attendance_audit_logs(attendance_id,actor_user_id,previous_status,new_status,reason) VALUES (?,?,'absent','present','Fixture audit')")->execute([$attendanceId,$admin]);
     $plan = static fn(string $letter,int $term,array $approved,array $retakes=[]) => [
         'term_id'=>$term,'section_id'=>$sections[$letter],'section'=>$letter,'academic_year'=>'9200–9201','semester'=>1,
         'approved'=>$approved,'retakes'=>$retakes,'blocked'=>[],'completed'=>[],'advance_course'=>null,'advance_options'=>[],
@@ -90,6 +103,7 @@ try {
         $query=$pdo->prepare('SELECT COUNT(*) FROM '.$table.' WHERE '.$column.'=?'); $query->execute([$id]); return (int)$query->fetchColumn();
     };
     verify_deletion($count('sections','section_id',$sections['A'])===0 && $count('course_offerings','section_id',$sections['A'])===0,'section and all of its offerings across terms are deleted');
+    verify_deletion($count('class_meetings','meeting_id',$meetingId)===0 && $count('attendance_sessions','session_id',$sessionId)===0 && $count('attendance_records','attendance_id',$attendanceId)===0,'class meetings, attendance sessions, and attendance records for deleted section offerings are removed');
     verify_deletion($count('enrollment_submissions','section_id',$sections['A'])===0 && $count('enrollments','student_user_id',$students['A'])===0,'confirmed history and approved cancelled and graded enrollments are removed');
     verify_deletion($count('student_sections','section_id',$sections['A'])===0 && $count('users','user_id',$students['A'])===1,'student assignments clear while student accounts remain');
     verify_deletion($count('student_course_results','student_user_id',$students['A'])===2 && $count('student_course_results','student_user_id',$students['B'])===1,'recorded grades survive as independent grade history');

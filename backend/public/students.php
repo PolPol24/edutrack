@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../session_auth.php';
 require_once __DIR__ . '/../profile_edits.php';
 require_once __DIR__ . '/../enrollment.php';
+require_once __DIR__ . '/../student_deletion.php';
 
 function roster_name(array $student): array
 {
@@ -83,6 +84,12 @@ try {
 
     $pdo->beginTransaction();
     $enrollmentSettings=enrollment_settings($pdo);
+    if ($action === 'drop') {
+        $cleanup = permanently_delete_student($pdo, $id);
+        $pdo->commit();
+        finalize_student_deletion_cleanup($cleanup);
+        respond(200, ['id' => $id]);
+    }
     // Match registrar profile edits by locking the application before the account.
     $application = approved_profile_for_edit($pdo, $id);
     $lookup = $pdo->prepare("SELECT account_status, program_id, year_level FROM users WHERE user_id = ? AND role = 'student' AND student_number IS NOT NULL FOR UPDATE");
@@ -93,13 +100,6 @@ try {
     }
     if ($account['account_status'] !== 'active') {
         throw new RequestFailure(409, 'This student is already off the roster.');
-    }
-
-    if ($action === 'drop') {
-        $update = $pdo->prepare("UPDATE users SET account_status = 'suspended', password_version = password_version + 1 WHERE user_id = ?");
-        $update->execute([$id]);
-        $pdo->commit();
-        respond(200, ['id' => $id]);
     }
 
     $proposed = $body['changes'] ?? null;

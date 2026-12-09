@@ -247,7 +247,17 @@ try {
     }
     if($action==='rooms') {
         if($method==='GET')respond(200,['rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES]);lock_attendance($pdo);$id=(int)($body['room_id']??0);
-        if($method==='DELETE'){$pdo->prepare('DELETE FROM rooms WHERE room_id=?')->execute([$id]);$pdo->commit();respond(200,['message'=>'Unused room deleted.']);}
+        if($method==='DELETE'){
+            $q=$pdo->prepare('SELECT room_number FROM rooms WHERE room_id=? FOR UPDATE');$q->execute([$id]);$roomNumber=$q->fetchColumn();
+            if(!$roomNumber)throw new RequestFailure(404,'Room not found.');
+            $activeUse=$pdo->prepare("SELECT EXISTS(SELECT 1 FROM class_meetings WHERE room=? AND is_active=1) OR EXISTS(SELECT 1 FROM attendance_kiosks WHERE room=? AND kiosk_status='active') OR EXISTS(SELECT 1 FROM attendance_sessions s JOIN class_meetings cm ON cm.meeting_id=s.meeting_id WHERE cm.room=?) OR EXISTS(SELECT 1 FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id WHERE k.room=?)");
+            $activeUse->execute([$roomNumber,$roomNumber,$roomNumber,$roomNumber]);
+            if($activeUse->fetchColumn())throw new RequestFailure(409,'This room is referenced by an active class schedule, active kiosk, or attendance history and cannot be deleted.');
+            $pdo->prepare('DELETE FROM class_meetings WHERE room=? AND is_active=0')->execute([$roomNumber]);
+            $pdo->prepare("DELETE FROM attendance_kiosks WHERE room=? AND kiosk_status<>'active'")->execute([$roomNumber]);
+            $pdo->prepare('DELETE FROM rooms WHERE room_id=?')->execute([$id]);
+            $pdo->commit();respond(200,['message'=>'Unused room deleted.']);
+        }
         $roomName=trim((string)($body['room_name']??''));if(mb_strlen($roomName)>160)throw new RequestFailure(422,'Room name must be 160 characters or fewer.');
         $number=trim((string)($body['room_number']??''));if(!in_array($method,['POST','PATCH'],true)||$number===''||mb_strlen($number)>100||!is_bool($body['is_laboratory']??null))throw new RequestFailure(422,'Provide a room number and a laboratory Boolean.');
         [$allowedPrograms,$allowedCategories]=validate_room_constraints($pdo,$body['allowed_programs']??[],$body['allowed_course_categories']??[],$body['is_laboratory']);

@@ -4,6 +4,7 @@ import http.cookiejar
 import json
 import os
 from pathlib import Path
+import ssl
 import subprocess
 import urllib.error
 import urllib.request
@@ -11,7 +12,8 @@ import uuid
 
 root = Path(__file__).resolve().parents[2]
 php = os.environ.get("ATLAS_PHP", "C:/xampp/php/php.exe")
-base = os.environ.get("ATLAS_TEST_URL", "http://127.0.0.1:3001")
+base = os.environ.get("ATLAS_TEST_URL", "https://127.0.0.1:3001")
+https_handler = urllib.request.HTTPSHandler(context=ssl._create_unverified_context())
 
 
 def database(code):
@@ -80,9 +82,9 @@ try {
  $p->commit(); echo json_encode(['section'=>$section,'delete_section'=>$deleteSection,'users'=>$users,'password'=>$password,'registrar'=>$registrar,'admin'=>$admin,'course'=>$course]);
 } catch (Throwable $e) { $p->rollBack(); throw $e; }
 """)
-    anonymous = urllib.request.build_opener()
+    anonymous = urllib.request.build_opener(https_handler)
     verify(request(anonymous, "/api/enrollment")[0] == 401, "anonymous enrollment access is rejected")
-    registrar = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    registrar = urllib.request.build_opener(https_handler, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     clients.append(registrar)
     verify(request(registrar, "/api/session", {"email": fixture["registrar"]["email"], "password": fixture["password"]})[0] == 200,
            "temporary registrar can sign in")
@@ -111,7 +113,7 @@ try {
     request(registrar, "/api/session", method="DELETE")
     clients.remove(registrar)
     for user in fixture["users"]:
-        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        client = urllib.request.build_opener(https_handler, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         clients.append(client)
         verify(request(client, "/api/session", {"email": user["email"], "password": fixture["password"]})[0] == 200,
                "temporary student can sign in")
@@ -151,7 +153,7 @@ try {
     verify(request(clients[0], "/api/enrollment-management")[0] == 403, "student cannot access registrar enrollment controls")
     with clients[0].open(base + "/student/enrollment", timeout=90) as page:
         verify(page.status == 200 and "Enrollment" in page.read().decode(), "the Atlas student enrollment route renders")
-    admin = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    admin = urllib.request.build_opener(https_handler, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     verify(request(admin, "/api/session", {"email": fixture["admin"]["email"], "password": fixture["password"]})[0] == 200,
            "temporary administrator can sign in")
     try:

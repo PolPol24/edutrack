@@ -11,16 +11,19 @@ require_once __DIR__ . '/course_prerequisite_tables.php';
 
 try {
     rebuild_database(false)->exec(
-        'CREATE DATABASE IF NOT EXISTS ' . REBUILD_DATABASE . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+        'CREATE DATABASE IF NOT EXISTS `' . atlas_database_name() . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
     $pdo = rebuild_database();
-    foreach (['schema.sql', 'registrations.sql', 'courses.sql', 'sections.sql', 'notifications.sql', 'academic_settings.sql'] as $filename) {
+    foreach (['schema.sql', 'registrations.sql', 'courses.sql', 'sections.sql', 'notifications.sql', 'academic_settings.sql', 'otp.sql'] as $filename) {
         $schema = file_get_contents(__DIR__ . '/../database/' . $filename);
         if ($schema === false) {
             throw new RuntimeException("The rebuild schema file {$filename} is missing.");
         }
         foreach (preg_split('/;\s*(?:\r?\n|$)/', $schema, -1, PREG_SPLIT_NO_EMPTY) as $statement) {
-            $pdo->exec($statement);
+            $clean = trim(preg_replace('/^\s*--.*$/m', '', $statement) ?? '');
+            if ($clean !== '') {
+                $pdo->exec($clean);
+            }
         }
     }
 
@@ -93,7 +96,9 @@ try {
     }
     $pdo->commit();
     require __DIR__ . '/setup_enrollment.php';
-    fwrite(STDOUT, "Ready: " . REBUILD_DATABASE . " with student, registrar, and admin demo accounts.\n");
+    require __DIR__ . '/setup_attendance.php';
+    require __DIR__ . '/setup_room_constraints.php';
+    fwrite(STDOUT, "Ready: " . atlas_database_name() . " with full schema and student, registrar, and admin demo accounts.\n");
 } catch (Throwable $error) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();

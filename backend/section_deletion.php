@@ -70,6 +70,31 @@ function delete_atlas_section(PDO $pdo, array $section, int $actorId): void
         }
         $invalidatedPreviews++;
     }
+    // Remove attendance audit logs, attendance records, sessions, and class meetings
+    // belonging to this section's offerings so FK RESTRICT constraints do not block deletion.
+    $removedMeetings = 0;
+    if ($offeringIds) {
+        $pdo->prepare('DELETE al FROM attendance_audit_logs al
+            JOIN attendance_records ar ON ar.attendance_id = al.attendance_id
+            JOIN attendance_sessions s ON s.session_id = ar.session_id
+            JOIN class_meetings cm ON cm.meeting_id = s.meeting_id
+            JOIN course_offerings co ON co.offering_id = cm.offering_id
+            WHERE co.section_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE ar FROM attendance_records ar
+            JOIN attendance_sessions s ON s.session_id = ar.session_id
+            JOIN class_meetings cm ON cm.meeting_id = s.meeting_id
+            JOIN course_offerings co ON co.offering_id = cm.offering_id
+            WHERE co.section_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE s FROM attendance_sessions s
+            JOIN class_meetings cm ON cm.meeting_id = s.meeting_id
+            JOIN course_offerings co ON co.offering_id = cm.offering_id
+            WHERE co.section_id = ?')->execute([$id]);
+        $deleteMeetings = $pdo->prepare('DELETE cm FROM class_meetings cm
+            JOIN course_offerings co ON co.offering_id = cm.offering_id
+            WHERE co.section_id = ?');
+        $deleteMeetings->execute([$id]);
+        $removedMeetings = $deleteMeetings->rowCount();
+    }
     $query = $pdo->prepare('DELETE FROM course_offerings WHERE section_id = ?');
     $query->execute([$id]);
     $removedOfferings = $query->rowCount();
@@ -80,7 +105,8 @@ function delete_atlas_section(PDO $pdo, array $section, int $actorId): void
     enrollment_audit($pdo, $actorId, null, 'section_deleted', [
         'section_id' => $id, 'program_id' => $section['program_id'],
         'year_level' => (int)$section['year_level'], 'section_letter' => $section['section_letter'],
-        'removed_offerings' => $removedOfferings, 'removed_enrollments' => $removedEnrollments,
+        'removed_offerings' => $removedOfferings, 'removed_meetings' => $removedMeetings,
+        'removed_enrollments' => $removedEnrollments,
         'removed_submissions' => $removedSubmissions, 'removed_assignments' => $removedAssignments,
         'invalidated_previews' => $invalidatedPreviews, 'updated_other_submissions' => count($otherSubmissions),
     ]);

@@ -73,7 +73,7 @@ export default function StudentRoster() {
       if (!response.ok) throw new Error(result.error || "Unable to update this student.");
 
       setStudents((current) => current.filter((item) => item.id !== student.id));
-      setMessage(student.fullName + " was dropped.");
+      setMessage(student.fullName + " was permanently removed.");
       dialog.current?.close();
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Unable to update this student.");
@@ -133,9 +133,9 @@ export default function StudentRoster() {
         className="m-auto w-11/12 max-w-lg rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/40">
         {action && (
           <form onSubmit={submit} className="p-6">
-            <h2 id="student-action-title" className="text-lg font-semibold">Drop this student?</h2>
+            <h2 id="student-action-title" className="text-lg font-semibold">Permanently drop this student?</h2>
             <p id="student-action-description" className="mt-2 text-sm leading-6 text-slate-600">
-              {action.fullName} will be removed from the roster and their sign-in will be suspended. Their registration records will be retained.
+              {action.fullName} and all of their records (including enrollments, grades, attendance, submitted documents, and email verification history) will be permanently deleted from the database. This action cannot be undone.
             </p>
             {saveError && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{saveError}</p>}
             <div className="mt-6 flex justify-end gap-3">
