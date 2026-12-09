@@ -12,6 +12,7 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const args = new Set(process.argv.slice(2));
 const isDev = args.has("--dev");
 const skipBuild = args.has("--no-build");
+const forceRebuild = args.has("--rebuild");
 const dryCheck = args.has("--check");
 const autoYes = args.has("--yes") || args.has("-y");
 
@@ -489,8 +490,8 @@ async function startNextJs() {
   }
 
   const buildIdPath = path.join(rootDir, ".next", "BUILD_ID");
-  if (!isDev && !skipBuild && !fs.existsSync(buildIdPath)) {
-    log("nextjs", "No production build found (.next). Building EduTrack Atlas...");
+  if (!isDev && !skipBuild && (forceRebuild || !fs.existsSync(buildIdPath))) {
+    log("nextjs", forceRebuild ? "Rebuilding EduTrack Atlas (--rebuild)..." : "No production build found (.next). Building EduTrack Atlas...");
     if (!runSync("nextjs", "npm", ["run", "build"], { shell: process.platform === "win32" })) {
       shutdown(1);
     }

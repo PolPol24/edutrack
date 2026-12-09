@@ -4,11 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Camera, CircleCheck, RefreshCw, ScanFace, ShieldCheck, Smartphone } from "lucide-react";
-import ActionConfirmation from "@/components/ActionConfirmation";
 import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import {
   getStudentFaceEnrollment,
-  revokeStudentFace,
   saveStudentFace,
   type FaceEnrollment,
 } from "@/lib/student-attendance-service";
@@ -25,7 +23,6 @@ export default function StudentFaceEnrollment() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [revoking, setRevoking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [useMobileCamera, setUseMobileCamera] = useState(false);
@@ -72,25 +69,6 @@ export default function StudentFaceEnrollment() {
     }
   }
 
-  async function revokeFace() {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const result = await revokeStudentFace();
-      setMessage(result.message);
-      setRevoking(false);
-      setConsent(false);
-      setCapture(null);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to revoke face enrollment.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const active = enrollment?.template_status === "active";
 
   return (
@@ -113,7 +91,7 @@ export default function StudentFaceEnrollment() {
         </button>
       </div>
 
-      {error && !revoking && (
+      {error && (
         <p role="alert" className="rounded-xl bg-rose-50 p-3.5 text-sm text-rose-700">
           {error}
           <button type="button" onClick={() => void load()} className="ml-2 font-medium underline">
@@ -153,6 +131,9 @@ export default function StudentFaceEnrollment() {
                   Your face template is active and ready for classroom attendance kiosks. Registered on{" "}
                   <span className="font-medium">{enrollment!.created_at.slice(0, 10)}</span>.
                 </p>
+                <p className="mt-2 text-xs text-emerald-800">
+                  Face profiles are locked once enrolled. If you need to re-enroll your face, ask an administrator to revoke your current face profile.
+                </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link
                     href="/student/schedule"
@@ -160,17 +141,6 @@ export default function StudentFaceEnrollment() {
                   >
                     View My Schedule
                   </Link>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setRevoking(true);
-                      setError("");
-                    }}
-                    className="rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
-                  >
-                    Revoke &amp; re-enroll face
-                  </button>
                 </div>
               </div>
             ) : (
@@ -193,7 +163,7 @@ export default function StudentFaceEnrollment() {
                     className="mt-1 h-4 w-4 accent-blue-600"
                   />
                   <span>
-                    I consent to capturing and storing my face template in EduTrack’s local face recognition service for classroom attendance. I can revoke my enrollment at any time and request staff verification from the registrar.
+                    I consent to capturing and storing my face template in EduTrack’s local face recognition service for classroom attendance. Once enrolled, only an administrator can revoke my face profile for re-enrollment.
                   </span>
                 </label>
 
@@ -204,7 +174,7 @@ export default function StudentFaceEnrollment() {
                         <Smartphone size={18} className="text-blue-600" /> Mobile Camera Enrollment
                       </p>
                       <p className="mt-1.5 text-xs leading-5 text-blue-900">
-                        Open the dedicated in-app camera page to capture 3 live front-camera photos directly inside EduTrack (gallery uploads are disabled).
+                        Open the live camera page and follow the 5 continuous head-pose steps (forward, left, right, up, down) — blink once to confirm each step.
                       </p>
                       <Link
                         href="/student/face-enrollment/camera"
@@ -261,26 +231,11 @@ export default function StudentFaceEnrollment() {
               </li>
             </ol>
             <div className="rounded-xl bg-slate-50 p-3.5 text-xs leading-5 text-slate-500">
-              If the kiosk cannot recognize you later, you can revoke and re-enroll your face here or ask the registrar for verified attendance assistance.
+              If the kiosk cannot recognize you later, ask an administrator to revoke your face profile so you can enroll again, or contact the registrar for verified attendance assistance.
             </div>
           </aside>
         </div>
       )}
-
-      <ActionConfirmation
-        open={revoking}
-        title="Revoke face enrollment?"
-        description="Your stored face template will be removed from the local face recognition service. Classroom kiosks will not recognize you until you enroll again. Existing attendance history is preserved."
-        confirmLabel="Revoke enrollment"
-        danger
-        busy={busy}
-        error={error}
-        onCancel={() => {
-          setRevoking(false);
-          setError("");
-        }}
-        onConfirm={revokeFace}
-      />
     </div>
   );
 }

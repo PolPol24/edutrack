@@ -5,9 +5,11 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
+import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -175,6 +177,21 @@ fun EduTrackApp() {
                     if (request?.isForMainFrame == true) {
                         isLoading = false
                         hasLoadError = true
+                    }
+                }
+
+                @SuppressLint("WebViewClientOnReceivedSslError")
+                override fun onReceivedSslError(
+                    view: WebView?,
+                    handler: SslErrorHandler?,
+                    error: SslError?
+                ) {
+                    val errorUri = error?.url?.let { Uri.parse(it) }
+                    if (EduTrackUrlGuard.isAllowed(errorUri)) {
+                        // Allow local EduTrack server certificates (mkcert / self-signed LAN certs)
+                        handler?.proceed()
+                    } else {
+                        handler?.cancel()
                     }
                 }
             }

@@ -192,8 +192,17 @@ try {
         if($role!=='student')throw new RequestFailure(403,'Student access required.');
         if(($user['request_status']??null)!==null&&$user['request_status']!=='approved')throw new RequestFailure(403,'Your student record must be approved by the registrar before you can enroll your face.');
         if($method==='GET'){$q=$pdo->prepare("SELECT template_status,created_at,consent_at,'CompreFace local' AS model_version FROM compreface_student_faces WHERE student_user_id=?");$q->execute([$userId]);respond(200,['enrollment'=>$q->fetch()?:null]);}
-        if($method==='POST'){$images=capture_images($body,true);$subject='atlas-student-'.$userId.'-'.bin2hex(random_bytes(8));face_recognition_provider()->enroll($subject,$images);$q=$pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$old=$q->fetchColumn();try{$pdo->prepare("INSERT INTO compreface_student_faces(student_user_id,compreface_subject,consent_at) VALUES(?,?,NOW()) ON DUPLICATE KEY UPDATE compreface_subject=VALUES(compreface_subject),template_status='active',consent_at=NOW()")->execute([$userId,$subject]);}catch(Throwable $e){face_recognition_provider()->remove($subject);throw $e;}if($old)face_recognition_provider()->remove($old);respond(200,['message'=>'Face enrollment saved in local CompreFace.']);}
-        if($method==='DELETE'){$q=$pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$subject=$q->fetchColumn();if($subject)face_recognition_provider()->remove($subject);$pdo->prepare("UPDATE compreface_student_faces SET template_status='revoked' WHERE student_user_id=?")->execute([$userId]);respond(200,['message'=>'Face enrollment revoked.']);}
+        if($method==='POST'){
+            $q=$pdo->prepare('SELECT template_status FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$currentStatus=$q->fetchColumn();
+            if($currentStatus==='active')throw new RequestFailure(409,'Your face profile is already enrolled. Ask an administrator to revoke it before re-enrolling.');
+            $images=capture_images($body,true);$subject='atlas-student-'.$userId.'-'.bin2hex(random_bytes(8));face_recognition_provider()->enroll($subject,$images);
+            $q=$pdo->prepare('SELECT compreface_subject FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$userId]);$old=$q->fetchColumn();
+            try{$pdo->prepare("INSERT INTO compreface_student_faces(student_user_id,compreface_subject,consent_at) VALUES(?,?,NOW()) ON DUPLICATE KEY UPDATE compreface_subject=VALUES(compreface_subject),template_status='active',consent_at=NOW()")->execute([$userId,$subject]);}
+            catch(Throwable $e){face_recognition_provider()->remove($subject);throw $e;}
+            if($old)face_recognition_provider()->remove($old);
+            respond(200,['message'=>'Face enrollment saved.']);
+        }
+        if($method==='DELETE')throw new RequestFailure(403,'Only administrators can revoke a student face profile.');
         throw new RequestFailure(405,'Unsupported face enrollment action.');
     }
     if($action==='student_attendance'||$action==='registrar_attendance') {
@@ -221,8 +230,21 @@ try {
         $msg=sprintf('Automated scheduling complete: %d scheduled, %d unscheduled, %d skipped.',$summary['scheduled_count'],$summary['unscheduled_count'],$summary['skipped_count']);
         respond(200,array_merge(['message'=>$msg],$generated));
     }
-    if($action==='attendance_admin'&&$method==='GET'){finalize_attendance($pdo);$o=current_offerings($pdo);$sessions=$pdo->query("SELECT s.*,k.room,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,(SELECT COUNT(*) FROM attendance_records ar WHERE ar.session_id=s.session_id AND ar.attendance_status IN ('present','late')) AS checked_in FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id ORDER BY s.session_date DESC,s.starts_at DESC LIMIT 100")->fetchAll();respond(200,['offerings'=>$o,'meetings'=>offering_meetings($pdo,$o),'rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES,'kiosks'=>$pdo->query('SELECT kiosk_id,kiosk_name,room,kiosk_status FROM attendance_kiosks ORDER BY room')->fetchAll(),'sessions'=>$sessions,'settings'=>$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch()]);}
-    if($role!=='admin')throw new RequestFailure(403,'Only administrators may manage rooms, attendance rules, or kiosks.');
+    if($action==='attendance_admin'&&$method==='GET'){finalize_attendance($pdo);$o=current_offerings($pdo);$sessions=$pdo->query("SELECT s.*,k.room,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,(SELECT COUNT(*) FROM attendance_records ar WHERE ar.session_id=s.session_id AND ar.attendance_status IN ('present','late')) AS checked_in FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id ORDER BY s.session_date DESC,s.starts_at DESC LIMIT 100")->fetchAll();$faceProfiles=$role==='admin'?$pdo->query("SELECT f.student_user_id,u.full_name,u.student_number,p.program_code,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,f.template_status,f.created_at,f.updated_at FROM compreface_student_faces f JOIN users u ON u.user_id=f.student_user_id LEFT JOIN programs p ON p.program_id=u.program_id LEFT JOIN student_sections ss ON ss.student_user_id=u.user_id LEFT JOIN sections sec ON sec.section_id=ss.section_id ORDER BY (f.template_status='active') DESC,u.full_name")->fetchAll():[];respond(200,['offerings'=>$o,'meetings'=>offering_meetings($pdo,$o),'rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES,'kiosks'=>$pdo->query('SELECT kiosk_id,kiosk_name,room,kiosk_status FROM attendance_kiosks ORDER BY room')->fetchAll(),'sessions'=>$sessions,'face_profiles'=>$faceProfiles,'settings'=>$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch()]);}
+    if($role!=='admin')throw new RequestFailure(403,'Only administrators may manage rooms, attendance rules, face profiles, or kiosks.');
+    if($action==='admin_student_faces') {
+        if($method!=='DELETE')throw new RequestFailure(405,'Use DELETE to revoke a student face profile.');
+        $targetStudentId=filter_var($body['student_user_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$targetStudentId)throw new RequestFailure(422,'Choose a student face profile to revoke.');
+        $q=$pdo->prepare('SELECT compreface_subject,template_status FROM compreface_student_faces WHERE student_user_id=?');$q->execute([$targetStudentId]);$row=$q->fetch();
+        if(!$row)throw new RequestFailure(404,'Student face profile not found.');
+        if(!empty($row['compreface_subject'])) {
+            try { face_recognition_provider()->remove((string)$row['compreface_subject']); }
+            catch (FaceRecognitionUnavailableException $e) { error_log('Face server unavailable during admin revoke: '.$e->getMessage()); }
+        }
+        $pdo->prepare("UPDATE compreface_student_faces SET template_status='revoked',updated_at=NOW() WHERE student_user_id=?")->execute([$targetStudentId]);
+        respond(200,['message'=>'Student face profile revoked. The student can now enroll their face again.']);
+    }
     if($action==='rooms') {
         if($method==='GET')respond(200,['rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES]);lock_attendance($pdo);$id=(int)($body['room_id']??0);
         if($method==='DELETE'){$pdo->prepare('DELETE FROM rooms WHERE room_id=?')->execute([$id]);$pdo->commit();respond(200,['message'=>'Unused room deleted.']);}

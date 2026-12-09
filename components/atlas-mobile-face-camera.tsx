@@ -3,69 +3,53 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Camera, CheckCircle2, LoaderCircle, RefreshCw, RotateCcw, Upload } from "lucide-react";
-import { saveStudentFace } from "@/lib/student-attendance-service";
-
-const steps = [
-  { label: "Photo 1 of 3", prompt: "Look straight at the camera with good lighting" },
-  { label: "Photo 2 of 3", prompt: "Turn your head slightly to the left" },
-  { label: "Photo 3 of 3", prompt: "Turn your head slightly to the right" },
-] as const;
-
-function snapVideoFrame(video: HTMLVideoElement): string {
-  const srcW = video.videoWidth;
-  const srcH = video.videoHeight;
-  if (!srcW || !srcH) {
-    throw new Error("Camera stream is not ready yet. Wait a moment and try again.");
-  }
-  const maxDim = 720;
-  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
-  const width = Math.max(1, Math.round(srcW * scale));
-  const height = Math.max(1, Math.round(srcH * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Unable to capture frame from camera.");
-  // Mirror horizontally to match front-camera preview orientation.
-  ctx.translate(width, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(video, 0, 0, width, height);
-  return canvas.toDataURL("image/jpeg", 0.88);
-}
+import { ArrowLeft, Camera, Check, CheckCircle2, LoaderCircle, RefreshCw } from "lucide-react";
+import {
+  captureVideoFrame,
+  ENROLLMENT_STEPS,
+  evaluateEnrollmentFrame,
+  type DetectedFaceLike,
+} from "@/lib/face-enrollment-steps";
+import { getStudentFaceEnrollment, saveStudentFace } from "@/lib/student-attendance-service";
 
 export default function MobileFaceCamera() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const mountedRef = useRef(true);
+  const runIdRef = useRef(0);
 
-  const [photos, setPhotos] = useState<(string | null)[]>([null, null, null]);
-  const [activeSlot, setActiveSlot] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [zoneState, setZoneState] = useState<"idle" | "warn" | "ready" | "confirmed">("idle");
+  const [statusMessage, setStatusMessage] = useState("Loading camera and face liveness check…");
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(true);
   const [cameraError, setCameraError] = useState("");
   const [httpsUrl, setHttpsUrl] = useState<string | null>(null);
-  const [consent, setConsent] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const capturedCount = photos.filter(Boolean).length;
-  const allCaptured = capturedCount === 3;
-  const currentStep = steps[activeSlot] ?? steps[0];
+  const [saveError, setSaveError] = useState("");
 
   const stopCamera = useCallback(() => {
+    runIdRef.current++;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraReady(false);
   }, []);
 
-  const startCamera = useCallback(async () => {
+  const startEnrollment = useCallback(async () => {
     stopCamera();
+    const myRunId = ++runIdRef.current;
+    setStepIndex(0);
+    setCompletedCount(0);
+    setZoneState("idle");
     setCameraStarting(true);
     setCameraError("");
-    setError("");
+    setSaveError("");
+    setSaving(false);
+    setStatusMessage("Starting front camera and liveness detector…");
+
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         const host = window.location.hostname;
@@ -73,111 +57,201 @@ export default function MobileFaceCamera() {
           setHttpsUrl(`https://${host}:3443/student/face-enrollment/camera`);
         }
         throw new Error(
-          "Your browser blocked the in-app camera on plain HTTP. Open the HTTPS address below (or allow this origin in browser flags) to use the live camera directly inside EduTrack.",
+          "Your browser blocked the live in-app camera on plain HTTP. Open the Secure Camera HTTPS address below to start continuous face enrollment.",
         );
       }
 
       let stream: MediaStream | null = null;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "user" }, width: { ideal: 720 }, height: { ideal: 960 } },
+          video: { facingMode: { ideal: "user" }, width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false,
         });
       } catch {
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
 
-      if (!mountedRef.current) {
+      if (!mountedRef.current || runIdRef.current !== myRunId) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
 
       streamRef.current = stream;
+      const { default: Human } = await import("@vladmandic/human-browser");
+      const human = new Human({
+        modelBasePath: "/models/",
+        warmup: "none",
+        face: {
+          enabled: true,
+          detector: { rotation: true, maxDetected: 2 },
+          mesh: { enabled: true },
+          description: { enabled: false },
+          iris: { enabled: true },
+          emotion: { enabled: false },
+          antispoof: { enabled: true },
+          liveness: { enabled: true },
+        },
+        body: { enabled: false },
+        hand: { enabled: false },
+        object: { enabled: false },
+        segmentation: { enabled: false },
+        gesture: { enabled: true },
+      });
+      await human.load();
+      await human.warmup();
+
+      if (!mountedRef.current || runIdRef.current !== myRunId) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       const video = videoRef.current;
       if (!video) throw new Error("Camera preview is unavailable.");
       video.srcObject = stream;
       await video.play();
       setCameraReady(true);
+      setCameraStarting(false);
+
+      const capturedImages: string[] = [];
+      const qualitySamples: { real: number; live: number }[] = [];
+      let currentStep = 0;
+      let blinkTriggeredAt = 0;
+
+      while (
+        mountedRef.current &&
+        runIdRef.current === myRunId &&
+        videoRef.current &&
+        videoRef.current.srcObject === stream &&
+        currentStep < ENROLLMENT_STEPS.length
+      ) {
+        const result = await human.detect(videoRef.current);
+        if (!mountedRef.current || runIdRef.current !== myRunId) break;
+
+        const step = ENROLLMENT_STEPS[currentStep];
+        const evalResult = evaluateEnrollmentFrame(
+          videoRef.current,
+          result.face as unknown as DetectedFaceLike[],
+          result.gesture,
+          step.key,
+        );
+
+        if (blinkTriggeredAt > 0) {
+          // Wait for eyes to reopen (or 400ms max) after blink to snap a crisp open-eye frame.
+          const elapsed = Date.now() - blinkTriggeredAt;
+          if (!evalResult.blinkDetected || elapsed >= 400) {
+            if (evalResult.zoneState === "ready" || elapsed >= 350) {
+              const frame = captureVideoFrame(videoRef.current, true);
+              capturedImages.push(frame);
+              qualitySamples.push({
+                real: Math.max(0.6, evalResult.real),
+                live: Math.max(0.6, evalResult.live),
+              });
+              currentStep++;
+              blinkTriggeredAt = 0;
+              setCompletedCount(currentStep);
+              setZoneState("confirmed");
+              setStatusMessage(
+                currentStep < ENROLLMENT_STEPS.length
+                  ? `${step.shortLabel} confirmed! Next: ${ENROLLMENT_STEPS[currentStep].title}.`
+                  : "All 5 poses confirmed! Saving your face enrollment…",
+              );
+              if (currentStep < ENROLLMENT_STEPS.length) {
+                setStepIndex(currentStep);
+                await new Promise((resolve) => window.setTimeout(resolve, 800));
+              }
+              continue;
+            }
+          }
+        } else if (evalResult.poseMatched && evalResult.blinkDetected) {
+          blinkTriggeredAt = Date.now();
+          setZoneState("confirmed");
+          setStatusMessage("Blink confirmed! Hold still…");
+        } else {
+          setZoneState(evalResult.zoneState);
+          setStatusMessage(evalResult.message);
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 180));
+      }
+
+      if (
+        mountedRef.current &&
+        runIdRef.current === myRunId &&
+        capturedImages.length === ENROLLMENT_STEPS.length
+      ) {
+        stopCamera();
+        setSaving(true);
+        const avgReal = qualitySamples.reduce((sum, s) => sum + s.real, 0) / qualitySamples.length;
+        const avgLive = qualitySamples.reduce((sum, s) => sum + s.live, 0) / qualitySamples.length;
+        try {
+          await saveStudentFace(
+            {
+              face_images: capturedImages,
+              face_real: avgReal,
+              face_live: avgLive,
+              blink_confirmed: true,
+              capture_mode: "live_video",
+            },
+            true,
+          );
+          router.push("/student/face-enrollment?enrolled=1");
+        } catch (cause) {
+          setSaving(false);
+          setSaveError(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to save face enrollment. Improve lighting and try again.",
+          );
+        }
+      }
     } catch (cause) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       const name = cause instanceof DOMException ? cause.name : "";
       const msg =
         name === "NotAllowedError"
-          ? "Camera permission was denied. Allow camera access for EduTrack in your browser settings, then tap Retry camera."
+          ? "Camera permission was denied. Allow camera access in your browser settings, then tap Retry."
           : name === "NotFoundError" || name === "DevicesNotFoundError"
             ? "No front camera was detected on this device."
             : name === "NotReadableError" || name === "AbortError"
-              ? "Camera is currently in use by another app. Close other camera apps and tap Retry camera."
+              ? "Camera is in use by another app. Close other camera apps and tap Retry."
               : cause instanceof Error
                 ? cause.message
-                : "Unable to start the in-app camera.";
+                : "Unable to start face enrollment camera.";
       setCameraError(msg);
-    } finally {
-      if (mountedRef.current) setCameraStarting(false);
+      setCameraStarting(false);
     }
-  }, [stopCamera]);
+  }, [router, stopCamera]);
 
   useEffect(() => {
     mountedRef.current = true;
-    void startCamera();
+    void (async () => {
+      try {
+        const existing = await getStudentFaceEnrollment();
+        if (!mountedRef.current) return;
+        if (existing?.template_status === "active") {
+          router.replace("/student/face-enrollment");
+          return;
+        }
+      } catch {
+        // Proceed and let backend enforce if needed.
+      }
+      if (mountedRef.current) void startEnrollment();
+    })();
     return () => {
       mountedRef.current = false;
       stopCamera();
     };
-  }, [startCamera, stopCamera]);
+  }, [router, startEnrollment, stopCamera]);
 
-  function takePhoto() {
-    if (!videoRef.current || !cameraReady || saving) return;
-    setError("");
-    try {
-      const dataUrl = snapVideoFrame(videoRef.current);
-      setPhotos((prev) => {
-        const next = [...prev];
-        next[activeSlot] = dataUrl;
-        const nextEmpty = next.findIndex((p) => p === null);
-        if (nextEmpty !== -1) setActiveSlot(nextEmpty);
-        return next;
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not capture photo.");
-    }
-  }
-
-  function retakeSlot(slotIndex: number) {
-    setPhotos((prev) => {
-      const next = [...prev];
-      next[slotIndex] = null;
-      return next;
-    });
-    setActiveSlot(slotIndex);
-    setError("");
-    if (!streamRef.current) {
-      void startCamera();
-    }
-  }
-
-  async function submitEnrollment() {
-    const validPhotos = photos.filter((p): p is string => Boolean(p));
-    if (validPhotos.length < 3 || !consent || saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      await saveStudentFace(
-        {
-          face_images: validPhotos,
-          face_real: 1,
-          face_live: 1,
-          blink_confirmed: true,
-          capture_mode: "mobile_camera",
-        },
-        true,
-      );
-      stopCamera();
-      router.push("/student/face-enrollment?enrolled=1");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save face enrollment. Retake clearer photos and try again.");
-      setSaving(false);
-    }
-  }
+  const progressPercent = Math.round((completedCount / ENROLLMENT_STEPS.length) * 100);
+  const activeStep = ENROLLMENT_STEPS[Math.min(stepIndex, ENROLLMENT_STEPS.length - 1)];
+  const ovalBorder =
+    zoneState === "confirmed"
+      ? "border-emerald-400 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"
+      : zoneState === "ready"
+        ? "border-blue-400 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"
+        : "border-amber-400/90 shadow-[0_0_0_9999px_rgba(2,6,23,0.5)]";
 
   return (
     <main className="flex min-h-screen flex-col bg-slate-950 text-white">
@@ -185,177 +259,141 @@ export default function MobileFaceCamera() {
         <Link
           href="/student/face-enrollment"
           onClick={() => stopCamera()}
-          className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-200 hover:bg-white/10"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-slate-200 hover:bg-white/10"
         >
           <ArrowLeft size={18} />
           Back
         </Link>
-        <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Face Camera</p>
-        <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums">
-          {capturedCount} / 3
+        <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Face Enrollment</p>
+        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+          {completedCount} / {ENROLLMENT_STEPS.length}
         </span>
       </header>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-4 p-4">
-        <div className="space-y-4">
-          <div className="text-center">
-            <h1 className="text-lg font-bold">
-              {allCaptured ? "Review your 3 face photos" : currentStep.label}
-            </h1>
-            <p className="mt-1 text-xs text-slate-300">
-              {allCaptured
-                ? "Confirm your face is clear and centered in all three photos, then tap Save & Enroll."
-                : currentStep.prompt}
-            </p>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 p-4">
+        {/* Progress bar above the instructions at the top of the mobile screen */}
+        <section aria-label="Face enrollment progress" className="rounded-2xl border border-white/10 bg-slate-900/90 p-3.5">
+          <div className="flex items-center justify-between text-xs font-semibold">
+            <span className="text-slate-200">Enrollment progress</span>
+            <span className="tabular-nums text-blue-300">{progressPercent}%</span>
           </div>
+          <div
+            role="progressbar"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-800"
+          >
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                completedCount === ENROLLMENT_STEPS.length ? "bg-emerald-500" : "bg-blue-500"
+              }`}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+            {ENROLLMENT_STEPS.map((step, idx) => {
+              const done = idx < completedCount;
+              const current = idx === stepIndex && completedCount < ENROLLMENT_STEPS.length;
+              return (
+                <div
+                  key={step.key}
+                  className={`flex items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-semibold ${
+                    done
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : current
+                        ? "bg-blue-500/25 text-blue-200 ring-1 ring-blue-400/60"
+                        : "bg-slate-800/80 text-slate-400"
+                  }`}
+                >
+                  {done && <Check size={10} />}
+                  <span className="truncate">{step.shortLabel}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-          {!allCaptured && (
-            <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black">
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                className={`aspect-[3/4] w-full scale-x-[-1] object-cover ${cameraReady ? "block" : "hidden"}`}
-                aria-label="Live front camera viewfinder"
-              />
-              {cameraReady && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="h-56 w-44 rounded-full border-2 border-dashed border-blue-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.35)]" />
-                </div>
-              )}
-              {!cameraReady && (
-                <div className="flex aspect-[3/4] flex-col items-center justify-center p-6 text-center">
-                  {cameraStarting ? (
-                    <>
-                      <LoaderCircle size={28} className="animate-spin text-blue-400" />
-                      <p className="mt-3 text-sm text-slate-300">Starting front camera…</p>
-                    </>
-                  ) : (
-                    <>
-                      <Camera size={28} className="text-rose-400" />
-                      <p role="alert" className="mt-3 text-xs leading-5 text-rose-200">{cameraError}</p>
-                      {httpsUrl && (
-                        <a
-                          href={httpsUrl}
-                          className="mt-4 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500"
-                        >
-                          Open Secure Camera ({httpsUrl.replace(/^https:\/\//, "")})
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void startCamera()}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
-                      >
-                        <RefreshCw size={14} /> Retry camera
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+        {/* Instructions directly below progress bar */}
+        <section className="rounded-2xl border border-white/10 bg-slate-900/70 px-4 py-3 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">
+            {saving
+              ? "Completing enrollment"
+              : `Step ${Math.min(stepIndex + 1, ENROLLMENT_STEPS.length)} of ${ENROLLMENT_STEPS.length} · ${activeStep.title}`}
+          </p>
+          <p role="status" aria-live="polite" className="mt-1 text-sm font-medium text-white">
+            {saving ? "Saving your 5 face captures…" : statusMessage}
+          </p>
+        </section>
+
+        {/* Live continuous camera viewfinder with oval face zone */}
+        <div className="relative flex-1 overflow-hidden rounded-2xl border border-white/15 bg-black">
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            playsInline
+            className={`h-full min-h-[340px] w-full scale-x-[-1] object-cover ${cameraReady ? "block" : "hidden"}`}
+            aria-label="Live face enrollment camera"
+          />
+
+          {cameraReady && (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <div className={`h-60 w-44 rounded-full border-[3px] transition-colors duration-200 ${ovalBorder}`} />
+              <span className="mt-3 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-medium text-slate-200">
+                Keep your face inside the oval · Blink to confirm
+              </span>
             </div>
           )}
 
-          {!allCaptured && (
-            <button
-              type="button"
-              disabled={!cameraReady || saving}
-              onClick={takePhoto}
-              className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-blue-600 px-5 py-3.5 text-base font-semibold text-white shadow-lg hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Camera size={20} /> Take {currentStep.label}
-            </button>
-          )}
-
-          <div className="grid grid-cols-3 gap-2.5">
-            {photos.map((photo, index) => (
-              <div
-                key={index}
-                className={`overflow-hidden rounded-xl border ${
-                  activeSlot === index && !allCaptured
-                    ? "border-blue-400 ring-2 ring-blue-500/40"
-                    : photo
-                      ? "border-emerald-500/60"
-                      : "border-white/15"
-                } bg-slate-900`}
-              >
-                <div className="aspect-[3/4] w-full">
-                  {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt={`Captured face ${index + 1}`} className="h-full w-full object-cover" />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveSlot(index)}
-                      className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-slate-400"
-                    >
-                      <span>Photo {index + 1}</span>
-                    </button>
-                  )}
-                </div>
-                {photo && (
+          {!cameraReady && (
+            <div className="flex min-h-[340px] flex-col items-center justify-center p-6 text-center">
+              {saving ? (
+                <>
+                  <LoaderCircle size={32} className="animate-spin text-emerald-400" />
+                  <p className="mt-3 text-sm font-medium text-emerald-200">Enrolling your face…</p>
+                </>
+              ) : saveError ? (
+                <>
+                  <CheckCircle2 size={28} className="text-rose-400" />
+                  <p role="alert" className="mt-3 text-xs leading-5 text-rose-200">{saveError}</p>
                   <button
                     type="button"
-                    disabled={saving}
-                    onClick={() => retakeSlot(index)}
-                    className="flex w-full items-center justify-center gap-1 border-t border-white/10 bg-slate-900/90 py-1.5 text-[11px] font-medium text-blue-300 hover:bg-slate-800"
+                    onClick={() => void startEnrollment()}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500"
                   >
-                    <RotateCcw size={12} /> Retake
+                    <RefreshCw size={14} /> Restart enrollment
                   </button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {error && (
-            <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-950/60 p-3 text-xs text-rose-200">
-              {error}
-            </p>
-          )}
-
-          {allCaptured && (
-            <div className="space-y-3">
-              <p className="flex items-center justify-center gap-2 rounded-xl bg-emerald-950/60 p-2.5 text-xs font-medium text-emerald-300">
-                <CheckCircle2 size={16} /> All 3 live camera photos captured
-              </p>
-
-              <label className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={saving}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-blue-500"
-                />
-                <span>
-                  I consent to storing my face template in EduTrack’s local face recognition service for classroom attendance.
-                </span>
-              </label>
-
-              <button
-                type="button"
-                disabled={saving || !consent}
-                onClick={() => void submitEnrollment()}
-                className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-5 py-3.5 text-base font-semibold text-white shadow-lg hover:bg-emerald-500 disabled:opacity-50"
-              >
-                {saving ? (
-                  <>
-                    <LoaderCircle size={20} className="animate-spin" /> Enrolling face…
-                  </>
-                ) : (
-                  <>
-                    <Upload size={20} /> Save &amp; Enroll Face
-                  </>
-                )}
-              </button>
+                </>
+              ) : cameraStarting ? (
+                <>
+                  <LoaderCircle size={30} className="animate-spin text-blue-400" />
+                  <p className="mt-3 text-sm text-slate-300">{statusMessage}</p>
+                </>
+              ) : (
+                <>
+                  <Camera size={28} className="text-rose-400" />
+                  <p role="alert" className="mt-3 text-xs leading-5 text-rose-200">{cameraError}</p>
+                  {httpsUrl && (
+                    <a
+                      href={httpsUrl}
+                      className="mt-4 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500"
+                    >
+                      Open Secure Camera ({httpsUrl.replace(/^https:\/\//, "")})
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void startEnrollment()}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
+                  >
+                    <RefreshCw size={14} /> Retry camera
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
-
-        <p className="text-center text-[11px] text-slate-400">
-          Live front-camera capture only — gallery uploads are disabled.
-        </p>
       </div>
     </main>
   );

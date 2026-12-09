@@ -12,6 +12,8 @@
     "lint": "next lint",
     "start:all": "node scripts/start-all.mjs",
     "dev:all": "node scripts/start-all.mjs --dev",
+    "stop:all": "node scripts/stop-all.mjs",
+    "restart:all": "node scripts/stop-all.mjs && node scripts/start-all.mjs",
     "db:export": "node scripts/db-sync.mjs export",
     "db:import": "node scripts/db-sync.mjs import"
   },

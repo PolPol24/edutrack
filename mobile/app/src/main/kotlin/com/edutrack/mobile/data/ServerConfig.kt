@@ -9,23 +9,23 @@ enum class EduTrackServer(
     val subtitle: String,
     internal val url: String,
     internal val allowedHost: String,
-    internal val allowedPort: Int
+    internal val allowedPorts: Set<Int>
 ) {
     SERVER_1(
         id = "server_1",
         displayName = "Server 1",
         subtitle = "Primary Campus Server",
-        url = "http://192.168.1.61:3001/",
+        url = "https://192.168.1.61:3001/",
         allowedHost = "192.168.1.61",
-        allowedPort = 3001
+        allowedPorts = setOf(3001)
     ),
     SERVER_2(
         id = "server_2",
         displayName = "Server 2",
         subtitle = "Local Network Server",
-        url = "http://edutrack.local/",
+        url = "https://edutrack.local/",
         allowedHost = "edutrack.local",
-        allowedPort = 80
+        allowedPorts = setOf(80, 443)
     );
 
     companion object {
@@ -52,7 +52,7 @@ object EduTrackUrlGuard {
         }
 
         return EduTrackServer.entries.any { server ->
-            host == server.allowedHost && normalizedPort == server.allowedPort
+            host == server.allowedHost && normalizedPort in server.allowedPorts
         }
     }
 }

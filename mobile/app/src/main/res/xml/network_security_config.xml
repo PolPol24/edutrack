@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <!-- Block cleartext HTTP everywhere by default -->
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 
-    <!-- Allow cleartext HTTP only for the configured EduTrack local servers -->
+    <!-- Trust bundled EduTrack local CA (mkcert) and allow local HTTP fallback only for EduTrack servers -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">192.168.1.61</domain>
         <domain includeSubdomains="false">edutrack.local</domain>
+        <trust-anchors>
+            <certificates src="@raw/edutrack_root_ca" />
+            <certificates src="system" />
+        </trust-anchors>
     </domain-config>
 </network-security-config>
