@@ -57,14 +57,19 @@ function registration_uploads(array $existing = []): array
 
 function application_upload_directory(): string
 {
+    return __DIR__ . '/storage/application-uploads';
+}
+
+function legacy_application_upload_directory(): string
+{
     return __DIR__ . '/.application-uploads';
 }
 
 function store_application_files(PDO $pdo, int $id, array $files, array &$savedPaths): void
 {
     $directory = application_upload_directory();
-    if (!is_dir($directory) && !mkdir($directory, 0700) && !is_dir($directory)) {
-        throw new RuntimeException('The private application upload directory is unavailable.');
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+        throw new RuntimeException('The application upload directory is unavailable.');
     }
 
     $insert = $pdo->prepare(
@@ -91,7 +96,11 @@ function application_file_path(string $storedName): ?string
         return null;
     }
     $path = application_upload_directory() . '/' . $storedName;
-    return is_file($path) ? $path : null;
+    if (is_file($path)) {
+        return $path;
+    }
+    $legacyPath = legacy_application_upload_directory() . '/' . $storedName;
+    return is_file($legacyPath) ? $legacyPath : null;
 }
 
 function send_application_file(PDO $pdo, int $fileId, ?int $studentId = null, string $status = 'approved'): never

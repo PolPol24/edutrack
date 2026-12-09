@@ -5,10 +5,10 @@
   "scripts": {
     "prepare": "node scripts/db-sync.mjs setup-hooks && node scripts/db-sync.mjs import --if-changed",
     "predev": "node scripts/db-sync.mjs import --if-changed",
-    "dev": "next dev --port 3001",
+    "dev": "node scripts/https-server.mjs --dev",
     "build": "next build",
     "prestart": "node scripts/db-sync.mjs import --if-changed && npm run build",
-    "start": "next start --port 3001",
+    "start": "node scripts/https-server.mjs",
     "lint": "next lint",
     "start:all": "node scripts/start-all.mjs",
     "dev:all": "node scripts/start-all.mjs --dev",

@@ -2,19 +2,23 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
+import { findMkcert } from "./https-server.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
 const isDev = args.has("--dev");
 const skipBuild = args.has("--no-build");
 const dryCheck = args.has("--check");
+const autoYes = args.has("--yes") || args.has("-y");
 
 const DB_PORT = Number(process.env.EDUTRACK_REBUILD_DB_PORT || 3306);
 const PHP_PORT = 8085;
 const FACE_PORT = 8000;
-const NEXT_PORT = 3001;
+const NEXT_PORT = Number(process.env.PORT || 3001);
 
 const children = [];
 let shuttingDown = false;
@@ -23,10 +27,48 @@ function log(tag, message) {
   console.log(`[${tag}] ${message}`);
 }
 
+function getLanIps() {
+  const ips = [];
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      if (entry.family === "IPv4" && !entry.internal) {
+        ips.push(entry.address);
+      }
+    }
+  }
+  return [...new Set(ips)];
+}
+
 function findBinary(name, envOverride, xamppPath) {
   if (envOverride && fs.existsSync(envOverride)) return envOverride;
   if (process.platform === "win32" && xamppPath && fs.existsSync(xamppPath)) return xamppPath;
-  return name;
+  const whichCmd = process.platform === "win32" ? "where" : "which";
+  const res = spawnSync(whichCmd, [name], { stdio: "ignore" });
+  return res.status === 0 ? name : null;
+}
+
+function hasWinget() {
+  if (process.platform !== "win32") return false;
+  return spawnSync("where", ["winget"], { stdio: "ignore" }).status === 0;
+}
+
+async function askYesNo(question, defaultYes = true) {
+  if (autoYes) {
+    console.log(`${question} [auto-yes]`);
+    return true;
+  }
+  if (!process.stdin.isTTY) {
+    return false;
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const suffix = defaultYes ? " (Y/n): " : " (y/N): ";
+    const answer = (await rl.question(question + suffix)).trim().toLowerCase();
+    if (answer === "") return defaultYes;
+    return answer === "y" || answer === "yes";
+  } finally {
+    rl.close();
+  }
 }
 
 function isPortOpen(port, host = "127.0.0.1") {
@@ -130,20 +172,131 @@ function shutdown(exitCode = 0) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-function runSyncOrExit(label, command, cmdArgs, options = {}) {
+function runSync(label, command, cmdArgs, options = {}) {
   log(label, `Running: ${command} ${cmdArgs.join(" ")}`);
   const res = spawnSync(command, cmdArgs, {
     cwd: options.cwd || rootDir,
     stdio: "inherit",
     shell: options.shell || false,
   });
-  if (res.status !== 0) {
-    log(label, `Command failed with exit code ${res.status}.`);
-    shutdown(res.status || 1);
+  return res.status === 0;
+}
+
+function getMissingPythonPackages(pythonBin) {
+  const required = [
+    ["fastapi", "fastapi"],
+    ["uvicorn", "uvicorn"],
+    ["cv2", "opencv-python"],
+    ["numpy", "numpy"],
+    ["multipart", "python-multipart"],
+  ];
+  const checkScript =
+    "import importlib.util; " +
+    `mods = ${JSON.stringify(required)}; ` +
+    "missing = [pkg for mod, pkg in mods if importlib.util.find_spec(mod) is None]; " +
+    "print(','.join(missing))";
+  const res = spawnSync(pythonBin, ["-c", checkScript], { encoding: "utf8" });
+  if (res.status !== 0) return null;
+  const out = (res.stdout || "").trim();
+  return out ? out.split(",") : [];
+}
+
+function hasWindowsFirewallRule(port) {
+  if (process.platform !== "win32") return true;
+  const ps =
+    `Get-NetFirewallPortFilter -ErrorAction SilentlyContinue | ` +
+    `Where-Object { $_.LocalPort -eq '${port}' } | ` +
+    `ForEach-Object { Get-NetFirewallRule -AssociatedNetFirewallPortFilter $_ } | ` +
+    `Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' -and $_.Enabled -eq 'True' } | ` +
+    `Select-Object -First 1 | ForEach-Object { 'OK' }`;
+  const res = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8" });
+  return (res.stdout || "").includes("OK");
+}
+
+async function ensureTrustedHttpsCert() {
+  const certsDir = path.join(rootDir, ".certs");
+  const caMarker = path.join(certsDir, ".mkcert-ca-installed");
+  let mkcert = findMkcert();
+
+  if (!mkcert) {
+    log("https", "mkcert is not installed (browsers will show a self-signed 'Not secure' warning until mkcert is installed).");
+    if (hasWinget()) {
+      const ok = await askYesNo(
+        "Download and install mkcert via winget for a trusted HTTPS padlock?",
+        true,
+      );
+      if (ok) {
+        const installed = runSync("https", "winget", [
+          "install",
+          "--id",
+          "FiloSottile.mkcert",
+          "-e",
+          "--accept-source-agreements",
+          "--accept-package-agreements",
+        ]);
+        if (installed) {
+          mkcert = findMkcert();
+        }
+      }
+    } else if (process.platform === "darwin" && findBinary("brew", null, null)) {
+      const ok = await askYesNo("Install mkcert via Homebrew for a trusted HTTPS padlock?", true);
+      if (ok && runSync("https", "brew", ["install", "mkcert"])) {
+        mkcert = findMkcert();
+      }
+    } else {
+      log("https", "Tip: install mkcert (https://github.com/FiloSottile/mkcert) to remove the browser warning.");
+    }
+  }
+
+  if (mkcert && !fs.existsSync(caMarker)) {
+    log("https", "Installing mkcert local Certificate Authority into your OS trust store...");
+    const res = spawnSync(mkcert, ["-install"], { stdio: "inherit" });
+    if (res.status === 0) {
+      fs.mkdirSync(certsDir, { recursive: true });
+      // Remove any older OpenSSL self-signed cert so https-server.mjs generates a trusted mkcert cert
+      for (const file of ["edutrack.crt", "edutrack.key", "cert-meta.json"]) {
+        const p = path.join(certsDir, file);
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      }
+      fs.writeFileSync(caMarker, new Date().toISOString() + "\n", "utf8");
+      log("https", "Local CA trusted! Reopen your browser after startup for the clean HTTPS padlock.");
+      return true;
+    }
+  }
+  return false;
+}
+
+async function ensureWindowsFirewallRule() {
+  if (process.platform !== "win32") return;
+  if (hasWindowsFirewallRule(NEXT_PORT)) return;
+
+  log("network", `Windows Firewall has no inbound allow rule for port ${NEXT_PORT} (required for phones/devices on the same Wi-Fi).`);
+  const ok = await askYesNo(
+    `Add Windows Firewall rule for port ${NEXT_PORT} now (opens Administrator prompt)?`,
+    true,
+  );
+  if (!ok) {
+    log("network", "Skipping firewall rule — LAN devices may not be able to connect until port " + NEXT_PORT + " is allowed.");
+    return;
+  }
+
+  const ruleCmd =
+    `New-NetFirewallRule -DisplayName 'EduTrack Atlas ${NEXT_PORT}' ` +
+    `-Direction Inbound -Protocol TCP -LocalPort ${NEXT_PORT} ` +
+    `-Action Allow -Profile Private,Domain`;
+  const encoded = Buffer.from(ruleCmd, "utf16le").toString("base64");
+  const elevate = `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-EncodedCommand','${encoded}'`;
+  spawnSync("powershell", ["-NoProfile", "-Command", elevate], { stdio: "inherit" });
+
+  if (hasWindowsFirewallRule(NEXT_PORT)) {
+    log("network", `Windows Firewall rule added for port ${NEXT_PORT}.`);
+  } else {
+    log("network", `Firewall rule was not added (canceled or denied). Run as Admin later: ${ruleCmd}`);
   }
 }
 
-async function ensureDependencies() {
+async function checkAndInstallDependencies() {
+  // 1. Node.js dependencies (node_modules)
   const nextBin = path.join(
     rootDir,
     "node_modules",
@@ -151,14 +304,88 @@ async function ensureDependencies() {
     process.platform === "win32" ? "next.cmd" : "next",
   );
   if (!fs.existsSync(nextBin)) {
-    log("setup", "node_modules not found. Running npm install...");
-    runSyncOrExit("setup", "npm", ["install"], { shell: process.platform === "win32" });
+    log("deps", "Missing Node.js dependencies (node_modules).");
+    const ok = await askYesNo("Download and install Node.js dependencies (npm install) now?", true);
+    if (!ok) {
+      log("deps", "Cannot start EduTrack without node_modules. Exiting.");
+      process.exit(1);
+    }
+    if (!runSync("deps", "npm", ["install"], { shell: process.platform === "win32" })) {
+      log("deps", "npm install failed.");
+      process.exit(1);
+    }
   }
-  // Ensure Git hooks are registered for auto DB sync
+
+  // Register Git hooks for automatic DB sync
   spawnSync(process.execPath, [path.join(rootDir, "scripts", "db-sync.mjs"), "setup-hooks"], {
     cwd: rootDir,
     stdio: "inherit",
   });
+
+  // 2. XAMPP (MariaDB + PHP)
+  const mysqld = findBinary("mysqld", process.env.EDUTRACK_MYSQLD_BIN, "C:\\xampp\\mysql\\bin\\mysqld.exe");
+  const php = findBinary("php", process.env.EDUTRACK_PHP_BIN, "C:\\xampp\\php\\php.exe");
+  if (!mysqld || !php) {
+    const missing = [!mysqld && "MariaDB (mysqld)", !php && "PHP (php)"].filter(Boolean).join(" & ");
+    log("deps", `Missing required backend tool(s): ${missing}.`);
+    if (hasWinget()) {
+      const ok = await askYesNo("Download and install XAMPP (PHP + MariaDB) via winget now?", true);
+      if (ok) {
+        runSync("deps", "winget", [
+          "install",
+          "--id",
+          "ApacheFriends.Xampp.8.2",
+          "-e",
+          "--accept-source-agreements",
+          "--accept-package-agreements",
+        ]);
+      }
+    } else {
+      log("deps", "Please download and install XAMPP from https://www.apachefriends.org/ and re-run edutrack-start.");
+    }
+  }
+
+  // 3. Trusted local HTTPS (mkcert) + Windows Firewall LAN rule
+  await ensureTrustedHttpsCert();
+  await ensureWindowsFirewallRule();
+
+  // 4. Python + Face Recognition packages
+  const python = findBinary(process.env.EDUTRACK_PYTHON_BIN || "python", process.env.EDUTRACK_PYTHON_BIN, null);
+  if (!python) {
+    log("deps", "Missing optional tool: Python (required for local Face Recognition service).");
+    if (hasWinget()) {
+      const ok = await askYesNo("Download and install Python 3.12 via winget now?", false);
+      if (ok) {
+        runSync("deps", "winget", [
+          "install",
+          "--id",
+          "Python.Python.3.12",
+          "-e",
+          "--accept-source-agreements",
+          "--accept-package-agreements",
+        ]);
+        log("deps", "Python installed. Close and reopen CMD if Python is not yet in PATH.");
+      }
+    } else {
+      log("deps", "Download Python from https://www.python.org/downloads/ if you need local face recognition.");
+    }
+    return;
+  }
+
+  const missingPy = getMissingPythonPackages(python);
+  const reqFile = path.join(rootDir, "backend", "face_service", "requirements.txt");
+  if (missingPy && missingPy.length > 0 && fs.existsSync(reqFile)) {
+    log("deps", `Missing Python packages for Face Service: ${missingPy.join(", ")}`);
+    const ok = await askYesNo(
+      `Download and install missing Python packages (${missingPy.join(", ")}) via pip now?`,
+      true,
+    );
+    if (ok) {
+      runSync("deps", python, ["-m", "pip", "install", "-r", reqFile]);
+    } else {
+      log("deps", "Skipping Python package install — local Face Service will be disabled.");
+    }
+  }
 }
 
 async function startMariaDB() {
@@ -167,6 +394,10 @@ async function startMariaDB() {
     return true;
   }
   const mysqld = findBinary("mysqld", process.env.EDUTRACK_MYSQLD_BIN, "C:\\xampp\\mysql\\bin\\mysqld.exe");
+  if (!mysqld) {
+    log("mariadb", "MariaDB (mysqld) not found. Skipping.");
+    return false;
+  }
   const myIni = "C:\\xampp\\mysql\\bin\\my.ini";
   const dbArgs =
     process.platform === "win32" && fs.existsSync(myIni)
@@ -198,6 +429,10 @@ async function startPhpApi() {
     return true;
   }
   const php = findBinary("php", process.env.EDUTRACK_PHP_BIN, "C:\\xampp\\php\\php.exe");
+  if (!php) {
+    log("php-api", "PHP not found. Skipping.");
+    return false;
+  }
   log("php-api", `Starting PHP API server on http://127.0.0.1:${PHP_PORT}...`);
   spawnService("php-api", php, [
     "-d", "post_max_size=45M",
@@ -219,29 +454,16 @@ async function startFaceService() {
     return true;
   }
 
-  const python = process.env.EDUTRACK_PYTHON_BIN || "python";
-  const reqFile = path.join(rootDir, "backend", "face_service", "requirements.txt");
-
-  // Verify required Python packages are installed; install automatically if missing
-  const check = spawnSync(
-    python,
-    ["-c", "import fastapi, uvicorn, cv2, numpy, multipart"],
-    { stdio: "ignore" },
-  );
-  if (check.error) {
-    log("face-api", "Python not found in PATH — skipping local face service (other EduTrack features will still work).");
+  const python = findBinary(process.env.EDUTRACK_PYTHON_BIN || "python", process.env.EDUTRACK_PYTHON_BIN, null);
+  if (!python) {
+    log("face-api", "Python not found — skipping local face service.");
     return false;
   }
-  if (check.status !== 0 && fs.existsSync(reqFile)) {
-    log("face-api", "Installing Python dependencies for local face service...");
-    const install = spawnSync(python, ["-m", "pip", "install", "-r", reqFile], {
-      cwd: rootDir,
-      stdio: "inherit",
-    });
-    if (install.status !== 0) {
-      log("face-api", "Warning: pip install failed — skipping local face service.");
-      return false;
-    }
+
+  const missingPy = getMissingPythonPackages(python);
+  if (!missingPy || missingPy.length > 0) {
+    log("face-api", "Required Python packages are not installed — skipping local face service.");
+    return false;
   }
 
   const apiKey = readFaceApiKey();
@@ -262,38 +484,35 @@ async function startFaceService() {
 
 async function startNextJs() {
   if (await isPortOpen(NEXT_PORT)) {
-    log("nextjs", `Already running on http://localhost:${NEXT_PORT}.`);
+    log("nextjs", `Already running on https://localhost:${NEXT_PORT}.`);
     return true;
   }
 
   const buildIdPath = path.join(rootDir, ".next", "BUILD_ID");
   if (!isDev && !skipBuild && !fs.existsSync(buildIdPath)) {
     log("nextjs", "No production build found (.next). Building EduTrack Atlas...");
-    runSyncOrExit("nextjs", "npm", ["run", "build"], { shell: process.platform === "win32" });
+    if (!runSync("nextjs", "npm", ["run", "build"], { shell: process.platform === "win32" })) {
+      shutdown(1);
+    }
   }
 
-  const nextBin = path.join(
-    rootDir,
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "next.cmd" : "next",
-  );
-  const mode = isDev ? "dev" : "start";
-  log("nextjs", `Starting Next.js (${mode}) on http://localhost:${NEXT_PORT}...`);
-  spawnService("nextjs", nextBin, [mode, "--port", String(NEXT_PORT)], {
-    shell: process.platform === "win32",
+  const serverScript = path.join(rootDir, "scripts", "https-server.mjs");
+  const serverArgs = isDev ? [serverScript, "--dev"] : [serverScript];
+  log("nextjs", `Starting Next.js (${isDev ? "dev" : "production"} HTTPS) on https://localhost:${NEXT_PORT}...`);
+  spawnService("nextjs", process.execPath, serverArgs, {
+    env: { PORT: String(NEXT_PORT) },
   });
   const ready = await waitForPort(NEXT_PORT, "nextjs", 30000);
-  if (ready) log("nextjs", `Ready on http://localhost:${NEXT_PORT}.`);
+  if (ready) log("nextjs", `Ready on https://localhost:${NEXT_PORT}.`);
   return ready;
 }
 
 async function main() {
   console.log("==================================================");
-  console.log("  EduTrack Atlas — All-in-One Launcher");
+  console.log("  EduTrack Atlas — All-in-One Launcher (HTTPS)");
   console.log("==================================================");
 
-  await ensureDependencies();
+  await checkAndInstallDependencies();
 
   const dbOk = await startMariaDB();
   if (dbOk) syncDatabase();
@@ -302,8 +521,12 @@ async function main() {
   const faceOk = await startFaceService();
   const nextOk = await startNextJs();
 
+  const lanIps = getLanIps();
   console.log("--------------------------------------------------");
-  console.log(`  EduTrack App : http://localhost:${NEXT_PORT}  (${nextOk ? "OK" : "CHECK LOGS"})`);
+  console.log(`  EduTrack App : https://localhost:${NEXT_PORT} (${nextOk ? "OK" : "CHECK LOGS"})`);
+  for (const ip of lanIps) {
+    console.log(`  LAN Access   : https://${ip}:${NEXT_PORT}`);
+  }
   console.log(`  PHP API      : http://127.0.0.1:${PHP_PORT}  (${phpOk ? "OK" : "CHECK LOGS"})`);
   console.log(`  MariaDB      : 127.0.0.1:${DB_PORT}          (${dbOk ? "OK" : "CHECK LOGS"})`);
   console.log(`  Face Service : http://127.0.0.1:${FACE_PORT}  (${faceOk ? "OK" : "OPTIONAL / SKIPPED"})`);
@@ -317,7 +540,6 @@ async function main() {
   }
 
   console.log("Press Ctrl+C to stop all services started by this window.\n");
-  // Keep process alive until Ctrl+C
   setInterval(() => {}, 60 * 60 * 1000);
 }
 

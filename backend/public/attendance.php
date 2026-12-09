@@ -80,8 +80,9 @@ function finalize_attendance(PDO $pdo): void {
 function capture_images(array $body,bool $consent=false): array {
     if ($consent && ($body['face_consent']??false)!==true) throw new RequestFailure(422,'Confirm consent before enrolling face images.');
     $images=$body['face_images']??[];
-    if(!is_array($images)||count($images)<3||count($images)>5||($body['blink_confirmed']??false)!==true) throw new RequestFailure(422,'Center your face, blink when prompted, and capture three to five images.');
-    if((float)($body['face_real']??0)<.6||(float)($body['face_live']??0)<.6) throw new RequestFailure(422,'Improve lighting and blink again to confirm liveness.');
+    $mobileCamera=$consent && ($body['capture_mode']??'')==='mobile_camera';
+    if(!is_array($images)||count($images)<3||count($images)>5||(!$mobileCamera && ($body['blink_confirmed']??false)!==true)) throw new RequestFailure(422,$mobileCamera?'Capture three clear face photos before enrolling.':'Center your face, blink when prompted, and capture three to five images.');
+    if(!$mobileCamera && ((float)($body['face_real']??0)<.6||(float)($body['face_live']??0)<.6)) throw new RequestFailure(422,'Improve lighting and blink again to confirm liveness.');
     $result=[];
     foreach($images as $image) {
         if(!is_string($image)||!preg_match('~^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$~',$image,$m)) throw new RequestFailure(422,'Invalid face capture.');
@@ -126,7 +127,7 @@ function save_schedule(PDO $pdo,array $body): void {
 $pdo=null;
 try {
     $pdo=rebuild_database();$pdo->exec("SET time_zone='+08:00'");
-    $action=$_GET['action']??'';$method=$_SERVER['REQUEST_METHOD']??'GET';$body=$method==='GET'?[]:request_json();
+    $action=$_GET['action']??'';$method=$_SERVER['REQUEST_METHOD']??'GET';$body=($method==='GET'||($method==='DELETE'&&(int)($_SERVER['CONTENT_LENGTH']??0)===0&&stripos($_SERVER['CONTENT_TYPE']??'','application/json')===false))?[]:request_json();
     if($action==='kiosk_config') {
         if($method!=='POST')throw new RequestFailure(405,'Use POST for kiosk configuration.');local_device();
         $providedKey=trim((string)($body['configuration_key']??''));

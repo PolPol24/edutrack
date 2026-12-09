@@ -8,6 +8,7 @@ export type FaceCapture = {
   face_real: number;
   face_live: number;
   blink_confirmed: boolean;
+  capture_mode?: "live_video" | "mobile_camera";
 };
 
 const captureFrameCount = 5;

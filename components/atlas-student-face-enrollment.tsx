@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { CircleCheck, RefreshCw, ScanFace, ShieldCheck } from "lucide-react";
+import { Camera, CircleCheck, RefreshCw, ScanFace, ShieldCheck, Smartphone } from "lucide-react";
 import ActionConfirmation from "@/components/ActionConfirmation";
 import type { FaceCapture } from "@/components/FaceEnrollmentCapture";
 import {
@@ -28,6 +28,7 @@ export default function StudentFaceEnrollment() {
   const [revoking, setRevoking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [useMobileCamera, setUseMobileCamera] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -41,6 +42,15 @@ export default function StudentFaceEnrollment() {
   }, []);
 
   useEffect(() => {
+    const ua = navigator.userAgent || "";
+    const isMobileDevice =
+      /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) ||
+      (window.matchMedia?.("(pointer: coarse)").matches && window.innerWidth <= 1024);
+    const liveCameraUnavailable = !window.isSecureContext || !navigator.mediaDevices?.getUserMedia;
+    setUseMobileCamera(isMobileDevice || liveCameraUnavailable);
+    if (new URLSearchParams(window.location.search).get("enrolled") === "1") {
+      setMessage("Face enrollment saved! Your face is now ready for classroom check-in.");
+    }
     void load();
   }, [load]);
 
@@ -188,21 +198,48 @@ export default function StudentFaceEnrollment() {
                 </label>
 
                 {consent ? (
-                  <FaceEnrollmentCapture onCapture={setCapture} buttonLabel="Capture my face" />
+                  useMobileCamera ? (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                      <p className="flex items-center gap-2 text-sm font-semibold text-blue-950">
+                        <Smartphone size={18} className="text-blue-600" /> Mobile Camera Enrollment
+                      </p>
+                      <p className="mt-1.5 text-xs leading-5 text-blue-900">
+                        Open the dedicated in-app camera page to capture 3 live front-camera photos directly inside EduTrack (gallery uploads are disabled).
+                      </p>
+                      <Link
+                        href="/student/face-enrollment/camera"
+                        className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+                      >
+                        <Camera size={18} /> Open camera page
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      <FaceEnrollmentCapture onCapture={setCapture} buttonLabel="Capture my face" />
+                      <p className="text-xs text-slate-500">
+                        Prefer taking photos on a mobile device or over HTTP?{" "}
+                        <Link href="/student/face-enrollment/camera" className="font-medium text-blue-700 underline">
+                          Open mobile camera page
+                        </Link>
+                      </p>
+                    </>
+                  )
                 ) : (
                   <p className="rounded-xl border border-dashed p-5 text-center text-xs text-slate-500">
-                    Confirm the consent checkbox above to enable the camera and capture your face.
+                    Confirm the consent checkbox above to enable face capture.
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  disabled={busy || !capture || !consent}
-                  onClick={() => void saveFace()}
-                  className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {busy ? "Saving face enrollment…" : "Save face enrollment"}
-                </button>
+                {!useMobileCamera && (
+                  <button
+                    type="button"
+                    disabled={busy || !capture || !consent}
+                    onClick={() => void saveFace()}
+                    className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {busy ? "Saving face enrollment…" : "Save face enrollment"}
+                  </button>
+                )}
               </div>
             )}
           </section>

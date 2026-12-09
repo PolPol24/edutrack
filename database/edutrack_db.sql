@@ -440,6 +440,7 @@ CREATE TABLE `compreface_student_faces` (
 
 LOCK TABLES `compreface_student_faces` WRITE;
 /*!40000 ALTER TABLE `compreface_student_faces` DISABLE KEYS */;
+INSERT INTO `compreface_student_faces` VALUES (42,'atlas-student-42-b49f08d9927c9815','revoked','2026-12-09 12:59:37','2026-12-09 04:59:37','2026-12-09 05:38:36');
 /*!40000 ALTER TABLE `compreface_student_faces` ENABLE KEYS */;
 UNLOCK TABLES;
 
