@@ -20,6 +20,11 @@ export type FaceEnrollment = {
   created_at: string;
 } | null;
 
+export async function getStudentFaceEnrollment() {
+  const face = await apiRequest<{ enrollment: FaceEnrollment }>("student_face", { cache: "no-store" });
+  return face.enrollment;
+}
+
 export async function getStudentAttendance() {
   const [history, face] = await Promise.all([
     apiRequest<{ records: AttendanceRecord[] }>("student_attendance"),

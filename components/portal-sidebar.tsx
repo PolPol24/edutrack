@@ -27,6 +27,7 @@ export default function PortalSidebar({ role, applicantOnly }: { role: Role; app
   if (role === "admin") items.push({ href: "/admin/courses", label: "Courses", Icon: BookOpen });
   if (role === "admin" || role === "registrar") items.push({ href: "/" + role + "/sections", label: "Sections", Icon: Layers3 });
   if (role === "student" && !applicantOnly) items.push({ href: "/student/profile", label: "Profile", Icon: UserRound });
+  if (role === "student" && !applicantOnly) items.push({ href: "/student/face-enrollment", label: "Face Enrollment", Icon: ScanFace });
   if (role === "student" && !applicantOnly) items.push({ href: "/student/enrollment", label: "Enrollment", Icon: BookOpen });
   if (role === "student" && !applicantOnly) items.push({ href: "/student/grades", label: "Grades", Icon: GraduationCap });
   if (role === "student") items.push({ href: "/student/notifications", label: "Notifications", Icon: Bell });
@@ -37,7 +38,7 @@ export default function PortalSidebar({ role, applicantOnly }: { role: Role; app
   const primaryItems = items.filter(item => item.href === dashboardPath(role));
   const categoryDefinitions = role === "student" ? [
     { label: "Academics", paths: ["/student/enrollment", "/student/grades", "/student/schedule"] },
-    { label: "My account", paths: ["/student/profile", "/student/notifications"] },
+    { label: "My account", paths: ["/student/profile", "/student/face-enrollment", "/student/notifications"] },
   ] : role === "registrar" ? [
     { label: "Enrollment", paths: ["/registrar/enrollment/admission", "/registrar/enrollment/course", "/registrar/sections"] },
     { label: "Student records", paths: ["/registrar/grades", "/registrar/edit-requests"] },
