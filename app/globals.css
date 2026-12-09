@@ -96,7 +96,7 @@ body {
   /* Amber / yellow tinted surfaces & text (WCAG AAA) */
   html[data-theme="dark"] :is(.bg-amber-50, .bg-amber-50\/60, .bg-amber-100, .bg-yellow-50, .bg-yellow-100) { background-color: #352811; }
   html[data-theme="dark"] :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-yellow-800) { color: #fde08d; }
-  html[data-theme="dark"] .hover\:bg-amber-50:hover { background-color: #463517; }
+  html[data-theme="dark"] :is(.hover\:bg-amber-50, .hover\:bg-amber-100):hover { background-color: #463517; }
   html[data-theme="dark"] .hover\:text-amber-800:hover { color: #fef08a; }
   html[data-theme="dark"] .hover\:border-amber-300:hover { border-color: #b47d24; }
 

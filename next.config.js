@@ -15,6 +15,7 @@ const nextConfig = {
       { source: "/api/enrollment-management", destination: "http://127.0.0.1:8085/enrollment_management.php" },
       { source: "/api/academic-settings", destination: "http://127.0.0.1:8085/academic_settings.php" },
       { source: "/api/notifications", destination: "http://127.0.0.1:8085/notifications.php" },
+      { source: "/api/dashboard", destination: "http://127.0.0.1:8085/dashboard.php" },
       { source: "/api/session", destination: "http://127.0.0.1:8085/session.php" },
       { source: "/api/otp", destination: "http://127.0.0.1:8085/otp.php" },
       { source: "/api/applications", destination: "http://127.0.0.1:8085/applications.php" },
