@@ -48,6 +48,41 @@ function findBinary(name, envOverride, xamppPath) {
   return res.status === 0 ? name : null;
 }
 
+function findPython() {
+  const candidates = [];
+  if (process.env.EDUTRACK_PYTHON_BIN) candidates.push(process.env.EDUTRACK_PYTHON_BIN);
+  candidates.push("python", "python3");
+
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA || "";
+    const pyRoot = path.join(localAppData, "Programs", "Python");
+    if (fs.existsSync(pyRoot)) {
+      try {
+        const dirs = fs
+          .readdirSync(pyRoot)
+          .filter((d) => /^Python3\d+$/i.test(d))
+          .sort()
+          .reverse();
+        for (const dir of dirs) {
+          candidates.push(path.join(pyRoot, dir, "python.exe"));
+        }
+      } catch {
+        // Ignore unreadable directory
+      }
+    }
+  }
+
+  for (const bin of candidates) {
+    if (!bin) continue;
+    if (path.isAbsolute(bin) && !fs.existsSync(bin)) continue;
+    const probe = spawnSync(bin, ["--version"], { encoding: "utf8" });
+    if (probe.status === 0 && /Python\s+3\./i.test(`${probe.stdout || ""} ${probe.stderr || ""}`)) {
+      return bin;
+    }
+  }
+  return null;
+}
+
 function hasWinget() {
   if (process.platform !== "win32") return false;
   return spawnSync("where", ["winget"], { stdio: "ignore" }).status === 0;
@@ -175,10 +210,13 @@ process.on("SIGTERM", () => shutdown(0));
 
 function runSync(label, command, cmdArgs, options = {}) {
   log(label, `Running: ${command} ${cmdArgs.join(" ")}`);
-  const res = spawnSync(command, cmdArgs, {
+  const useCmdShim = process.platform === "win32" && options.shell;
+  const execBin = useCmdShim ? (process.env.ComSpec || "cmd.exe") : command;
+  const execArgs = useCmdShim ? ["/d", "/c", command, ...cmdArgs] : cmdArgs;
+  const res = spawnSync(execBin, execArgs, {
     cwd: options.cwd || rootDir,
     stdio: "inherit",
-    shell: options.shell || false,
+    shell: useCmdShim ? false : Boolean(options.shell),
   });
   return res.status === 0;
 }
@@ -304,7 +342,8 @@ async function checkAndInstallDependencies() {
     ".bin",
     process.platform === "win32" ? "next.cmd" : "next",
   );
-  if (!fs.existsSync(nextBin)) {
+  const nextPkg = path.join(rootDir, "node_modules", "next", "package.json");
+  if (!fs.existsSync(nextBin) || !fs.existsSync(nextPkg)) {
     log("deps", "Missing Node.js dependencies (node_modules).");
     const ok = await askYesNo("Download and install Node.js dependencies (npm install) now?", true);
     if (!ok) {
@@ -351,13 +390,13 @@ async function checkAndInstallDependencies() {
   await ensureWindowsFirewallRule();
 
   // 4. Python + Face Recognition packages
-  const python = findBinary(process.env.EDUTRACK_PYTHON_BIN || "python", process.env.EDUTRACK_PYTHON_BIN, null);
+  let python = findPython();
   if (!python) {
     log("deps", "Missing optional tool: Python (required for local Face Recognition service).");
     if (hasWinget()) {
       const ok = await askYesNo("Download and install Python 3.12 via winget now?", false);
       if (ok) {
-        runSync("deps", "winget", [
+        const installed = runSync("deps", "winget", [
           "install",
           "--id",
           "Python.Python.3.12",
@@ -365,12 +404,20 @@ async function checkAndInstallDependencies() {
           "--accept-source-agreements",
           "--accept-package-agreements",
         ]);
-        log("deps", "Python installed. Close and reopen CMD if Python is not yet in PATH.");
+        if (installed) {
+          python = findPython();
+        }
+        if (!python) {
+          log("deps", "Python installed. Close and reopen CMD if Python is not yet in PATH.");
+          return;
+        }
+      } else {
+        return;
       }
     } else {
       log("deps", "Download Python from https://www.python.org/downloads/ if you need local face recognition.");
+      return;
     }
-    return;
   }
 
   const missingPy = getMissingPythonPackages(python);
@@ -455,7 +502,7 @@ async function startFaceService() {
     return true;
   }
 
-  const python = findBinary(process.env.EDUTRACK_PYTHON_BIN || "python", process.env.EDUTRACK_PYTHON_BIN, null);
+  const python = findPython();
   if (!python) {
     log("face-api", "Python not found — skipping local face service.");
     return false;

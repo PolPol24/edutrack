@@ -7,7 +7,6 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, parse } from "node:url";
-import next from "next";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
@@ -195,6 +194,16 @@ function ensureCertificate() {
 }
 
 async function start() {
+  let next;
+  try {
+    ({ default: next } = await import("next"));
+  } catch (err) {
+    if (err?.code === "ERR_MODULE_NOT_FOUND") {
+      throw new Error("Missing 'next' package. Run `npm install` or `edutrack-start` first.");
+    }
+    throw err;
+  }
+
   const { key, cert } = ensureCertificate();
   const app = next({ dev, dir: rootDir, port });
   const handle = app.getRequestHandler();
