@@ -133,24 +133,19 @@ try {
         $providedKey=trim((string)($body['configuration_key']??''));
         $matchedRoom=find_room_by_kiosk_key($pdo,$providedKey);
         if(!$matchedRoom) {
-            try { kiosk_authorize($body); }
-            catch (RequestFailure $e) {
-                throw new RequestFailure(403,'Invalid secret key. Enter a valid 12-character room secret key from Kiosk Management.');
-            }
+            throw new RequestFailure(403,'Invalid secret key. Enter a valid 12-character room secret key from Kiosk Management.');
         }
-        if(($body['operation']??'')==='unlock') {
-            $roomsList=$matchedRoom?[hydrate_room_row($matchedRoom)]:fetch_hydrated_rooms($pdo);
-            respond(200,['rooms'=>$roomsList,'matched_room'=>$matchedRoom?$matchedRoom['room_number']:null]);
-        }
-        $room=trim((string)($body['room']??($matchedRoom['room_number']??'')));$name=trim((string)($body['kiosk_name']??''));
-        if($matchedRoom && $room!==$matchedRoom['room_number'])throw new RequestFailure(403,'This 12-character secret key is bound to room '.$matchedRoom['room_number'].'.');
-        if($name===''||mb_strlen($name)>120)throw new RequestFailure(422,'Provide a device name.');
-        lock_attendance($pdo);$q=$pdo->prepare('SELECT 1 FROM rooms WHERE room_number=?');$q->execute([$room]);if(!$q->fetchColumn())throw new RequestFailure(422,'Choose a registered room.');
-        $id=(int)($body['kiosk_id']??0);if(!$id){$q=$pdo->prepare('SELECT kiosk_id FROM attendance_kiosks WHERE room=?');$q->execute([$room]);$id=(int)$q->fetchColumn();}
+        $room=(string)$matchedRoom['room_number'];
+        lock_attendance($pdo);
+        $q=$pdo->prepare('SELECT kiosk_id, kiosk_name FROM attendance_kiosks WHERE room=?');$q->execute([$room]);$existing=$q->fetch();
+        $id=$existing?(int)$existing['kiosk_id']:0;
+        $defaultName=!empty($matchedRoom['room_name'])?mb_substr('Room '.$room.' - '.$matchedRoom['room_name'],0,120):('Room '.$room.' Kiosk');
+        $name=trim((string)($body['kiosk_name']??($existing['kiosk_name']??$defaultName)));
+        if($name===''||mb_strlen($name)>120)$name=$defaultName;
         $secret=bin2hex(random_bytes(32));
-        if($id) {$q=$pdo->prepare('SELECT 1 FROM attendance_kiosks WHERE kiosk_id=?');$q->execute([$id]);if(!$q->fetchColumn())throw new RequestFailure(404,'Kiosk not found.');$pdo->prepare("UPDATE attendance_kiosks SET room=?,kiosk_name=?,secret_hash=?,kiosk_status='active' WHERE kiosk_id=?")->execute([$room,$name,hash('sha256',$secret),$id]);}
-        else{$pdo->prepare('INSERT INTO attendance_kiosks(room,kiosk_name,secret_hash,created_by_user_id) VALUES(?,?,?,NULL)')->execute([$room,$name,hash('sha256',$secret)]);$id=(int)$pdo->lastInsertId();}
-        $pdo->commit();respond(200,['kiosk_id'=>$id,'secret'=>$secret,'room'=>$room]);
+        if($id) {$pdo->prepare("UPDATE attendance_kiosks SET room=?,kiosk_name=?,secret_hash=?,kiosk_status='active' WHERE kiosk_id=?")->execute([$room,$name,hash('sha256',$secret),$id]);}
+        else{$pdo->prepare("INSERT INTO attendance_kiosks(room,kiosk_name,secret_hash,kiosk_status,created_by_user_id) VALUES(?,?,?,'active',NULL)")->execute([$room,$name,hash('sha256',$secret)]);$id=(int)$pdo->lastInsertId();}
+        $pdo->commit();respond(200,['kiosk_id'=>$id,'secret'=>$secret,'room'=>$room,'kiosk_name'=>$name]);
     }
     if($action==='kiosk_state') {
         if($method!=='POST')throw new RequestFailure(405,'Use POST.');local_device();
@@ -230,7 +225,7 @@ try {
         $msg=sprintf('Automated scheduling complete: %d scheduled, %d unscheduled, %d skipped.',$summary['scheduled_count'],$summary['unscheduled_count'],$summary['skipped_count']);
         respond(200,array_merge(['message'=>$msg],$generated));
     }
-    if($action==='attendance_admin'&&$method==='GET'){finalize_attendance($pdo);$o=current_offerings($pdo);$sessions=$pdo->query("SELECT s.*,k.room,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,(SELECT COUNT(*) FROM attendance_records ar WHERE ar.session_id=s.session_id AND ar.attendance_status IN ('present','late')) AS checked_in FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id ORDER BY s.session_date DESC,s.starts_at DESC LIMIT 100")->fetchAll();$faceProfiles=$role==='admin'?$pdo->query("SELECT f.student_user_id,u.full_name,u.student_number,p.program_code,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,f.template_status,f.created_at,f.updated_at FROM compreface_student_faces f JOIN users u ON u.user_id=f.student_user_id LEFT JOIN programs p ON p.program_id=u.program_id LEFT JOIN student_sections ss ON ss.student_user_id=u.user_id LEFT JOIN sections sec ON sec.section_id=ss.section_id ORDER BY (f.template_status='active') DESC,u.full_name")->fetchAll():[];respond(200,['offerings'=>$o,'meetings'=>offering_meetings($pdo,$o),'rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES,'kiosks'=>$pdo->query('SELECT kiosk_id,kiosk_name,room,kiosk_status FROM attendance_kiosks ORDER BY room')->fetchAll(),'sessions'=>$sessions,'face_profiles'=>$faceProfiles,'settings'=>$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch()]);}
+    if($action==='attendance_admin'&&$method==='GET'){finalize_attendance($pdo);$o=current_offerings($pdo);$sessions=$pdo->query("SELECT s.*,k.room,c.course_code,c.course_name AS course_title,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,(SELECT COUNT(*) FROM attendance_records ar WHERE ar.session_id=s.session_id AND ar.attendance_status IN ('present','late')) AS checked_in FROM attendance_sessions s JOIN attendance_kiosks k ON k.kiosk_id=s.kiosk_id JOIN class_meetings cm ON cm.meeting_id=s.meeting_id JOIN course_offerings co ON co.offering_id=cm.offering_id JOIN courses c ON c.course_id=co.course_id JOIN sections sec ON sec.section_id=co.section_id JOIN programs p ON p.program_id=sec.program_id ORDER BY s.session_date DESC,s.starts_at DESC LIMIT 100")->fetchAll();$faceProfiles=$role==='admin'?$pdo->query("SELECT f.student_user_id,u.full_name,u.student_number,p.program_code,CONCAT(p.program_code,'-',sec.year_level,sec.section_letter) AS section_code,f.template_status,f.created_at,f.updated_at FROM compreface_student_faces f JOIN users u ON u.user_id=f.student_user_id LEFT JOIN programs p ON p.program_id=u.program_id LEFT JOIN student_sections ss ON ss.student_user_id=u.user_id LEFT JOIN sections sec ON sec.section_id=ss.section_id ORDER BY (f.template_status='active') DESC,u.full_name")->fetchAll():[];$kiosksSql=$role==='admin'?'SELECT k.kiosk_id,k.kiosk_name,k.room,k.kiosk_status,r.kiosk_secret_key FROM attendance_kiosks k LEFT JOIN rooms r ON r.room_number=k.room ORDER BY k.room':'SELECT kiosk_id,kiosk_name,room,kiosk_status FROM attendance_kiosks ORDER BY room';respond(200,['offerings'=>$o,'meetings'=>offering_meetings($pdo,$o),'rooms'=>fetch_hydrated_rooms($pdo),'programs'=>catalog_programs($pdo),'course_categories'=>ATLAS_ROOM_COURSE_CATEGORIES,'kiosks'=>$pdo->query($kiosksSql)->fetchAll(),'sessions'=>$sessions,'face_profiles'=>$faceProfiles,'settings'=>$pdo->query('SELECT * FROM attendance_settings WHERE setting_id=1')->fetch()]);}
     if($role!=='admin')throw new RequestFailure(403,'Only administrators may manage rooms, attendance rules, face profiles, or kiosks.');
     if($action==='admin_student_faces') {
         if($method!=='DELETE')throw new RequestFailure(405,'Use DELETE to revoke a student face profile.');
@@ -279,12 +274,15 @@ try {
             $plainKey=generate_room_kiosk_key();
         }
         lock_attendance($pdo);
-        $q=$pdo->prepare('SELECT room_number FROM rooms WHERE room_id=? FOR UPDATE');$q->execute([$roomId]);$roomNumber=$q->fetchColumn();
-        if(!$roomNumber)throw new RequestFailure(404,'Room not found.');
+        $q=$pdo->prepare('SELECT room_number, room_name FROM rooms WHERE room_id=? FOR UPDATE');$q->execute([$roomId]);$roomRow=$q->fetch();
+        if(!$roomRow)throw new RequestFailure(404,'Room not found.');
+        $roomNumber=(string)$roomRow['room_number'];
         $hash=password_hash($plainKey,PASSWORD_DEFAULT);
-        $pdo->prepare('UPDATE rooms SET kiosk_key_hash=?,kiosk_key_updated_at=NOW() WHERE room_id=?')->execute([$hash,$roomId]);
+        $pdo->prepare('UPDATE rooms SET kiosk_secret_key=?,kiosk_key_hash=?,kiosk_key_updated_at=NOW() WHERE room_id=?')->execute([$plainKey,$hash,$roomId]);
+        $kioskLabel=!empty($roomRow['room_name'])?mb_substr('Room '.$roomNumber.' - '.$roomRow['room_name'],0,120):('Room '.$roomNumber.' Kiosk');
+        $pdo->prepare("INSERT INTO attendance_kiosks (kiosk_name, room, secret_hash, kiosk_status, created_by_user_id) VALUES (?, ?, ?, 'active', NULL) ON DUPLICATE KEY UPDATE kiosk_status = 'active'")->execute([$kioskLabel,$roomNumber,hash('sha256',bin2hex(random_bytes(32)))]);
         $pdo->commit();
-        respond(200,['room_id'=>(int)$roomId,'room_number'=>$roomNumber,'secret_key'=>$plainKey,'message'=>"12-character secret key created for room {$roomNumber}."]);
+        respond(200,['room_id'=>(int)$roomId,'room_number'=>$roomNumber,'secret_key'=>$plainKey,'message'=>"12-character secret key saved for room {$roomNumber}."]);
     }
     if($action==='attendance_admin') {
         if($method==='POST'&&($body['type']??'')==='settings'){$g=filter_var($body['grace_minutes']??null,FILTER_VALIDATE_INT);$w=filter_var($body['attendance_window_minutes']??null,FILTER_VALIDATE_INT);$s=filter_var($body['face_similarity_threshold']??null,FILTER_VALIDATE_FLOAT);$q=filter_var($body['face_quality_threshold']??null,FILTER_VALIDATE_FLOAT);if($g===false||$g<0||$g>60||$w===false||$w<15||$w>480||$s===false||$s<.3||$s>.9||$q===false||$q<.4||$q>.95)throw new RequestFailure(422,'Use the allowed attendance rule ranges.');$pdo->prepare('UPDATE attendance_settings SET grace_minutes=?,attendance_window_minutes=?,face_similarity_threshold=?,face_quality_threshold=?,updated_by_user_id=? WHERE setting_id=1')->execute([$g,$w,$s,$q,$userId]);respond(200,['message'=>'Attendance rules saved.']);}

@@ -70,10 +70,13 @@ function validated_registration_value(array $field, mixed $raw): string
     if (isset($field['options']) && !in_array($value, $field['options'], true)) {
         throw new RequestFailure(422, "Choose a valid value for {$label}.");
     }
-    $valid = match ($field['type'] ?? 'text') {
+    $type = $field['type'] ?? 'text';
+    $valid = match ($type) {
         'name' => preg_match('/^[\p{L}\p{M} .\x27’\-]+$/uD', $value),
-        'tel' => preg_match('/^[0-9+(). \-]{7,40}$/D', $value) &&
-            strlen(preg_replace('/\D/', '', $value)) >= 7,
+        'alpha' => preg_match('/^[\p{L}\p{M} ,.\x27’\-\/()&]+$/uD', $value),
+        'alpha_textarea' => preg_match('/^[\p{L}\p{M}\s,.\x27’\-\/()&]+$/uD', $value),
+        'tel' => preg_match('/^\d{11}$/D', $value),
+        'numeric' => preg_match('/^\d{1,3}$/D', $value) && (int)$value > 0,
         'decimal' => preg_match('/^\d{1,3}(?:\.\d)?$/D', $value),
         'year' => preg_match('/^\d{4}$/D', $value),
         'email' => filter_var($value, FILTER_VALIDATE_EMAIL),
@@ -81,7 +84,14 @@ function validated_registration_value(array $field, mixed $raw): string
         default => true,
     };
     if (!$valid) {
-        throw new RequestFailure(422, "Enter a valid value for {$label}.");
+        $message = match ($type) {
+            'name', 'alpha', 'alpha_textarea' => "Use only alphabetical characters for {$label} (numbers are not allowed).",
+            'tel' => "Enter an 11-digit numeric phone number for {$label}.",
+            'numeric' => "Use only numerical characters for {$label}.",
+            'year' => "Enter a 4-digit numeric year for {$label}.",
+            default => "Enter a valid value for {$label}.",
+        };
+        throw new RequestFailure(422, $message);
     }
     return $key === 'email' ? strtolower($value) : $value;
 }

@@ -2,6 +2,7 @@ import { ArrowLeft, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import PageHeader from "@/components/page-header";
+import ThemeToggle from "@/components/theme-toggle";
 import type { RevisionApplication } from "@/lib/registrations";
 import { atlasServerFetch, requirePortalRole } from "@/lib/server-session";
 import { admissionStatus } from "@/lib/admission-status";
@@ -28,9 +29,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: { e
   return (
     <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <Link href={application ? "/student/dashboard" : "/"} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-700">
-          <ArrowLeft size={16} aria-hidden="true" /> {application ? "Back to dashboard" : "Back to sign in"}
-        </Link>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link href={application ? "/student/dashboard" : "/"} className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-700">
+            <ArrowLeft size={16} aria-hidden="true" /> {application ? "Back to dashboard" : "Back to sign in"}
+          </Link>
+          <ThemeToggle />
+        </div>
         <section className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
           <div className="bg-slate-950 px-6 py-7 text-white sm:px-9">
             <div className="mb-5 flex items-center gap-3">

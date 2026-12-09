@@ -9,22 +9,22 @@
         { "key": "name_suffix", "label": "Name suffix", "type": "name", "required": false, "maxLength": 24, "autoComplete": "honorific-suffix" },
         { "key": "sex", "label": "Sex", "options": ["Male", "Female"] },
         { "key": "date_of_birth", "label": "Date of birth", "type": "date", "min": "1000-01-01", "autoComplete": "bday" },
-        { "key": "place_of_birth", "label": "Place of birth" },
+        { "key": "place_of_birth", "label": "Place of birth", "type": "alpha" },
         { "key": "email", "label": "Contact email", "type": "email", "maxLength": 254, "autoComplete": "email" },
-        { "key": "phone", "label": "Contact number", "type": "tel", "maxLength": 40, "autoComplete": "tel" },
+        { "key": "phone", "label": "Contact number", "type": "tel", "maxLength": 11, "autoComplete": "tel" },
         { "key": "permanent_address", "label": "Permanent address", "maxLength": 255, "autoComplete": "street-address" },
         { "key": "civil_status", "label": "Civil status", "options": ["Single", "Married", "Widowed", "Separated", "Other"] },
-        { "key": "citizenship", "label": "Citizenship" },
-        { "key": "religion", "label": "Religion" },
-        { "key": "height_cm", "label": "Height (cm)", "type": "decimal" },
-        { "key": "weight_kg", "label": "Weight (kg)", "type": "decimal" },
+        { "key": "citizenship", "label": "Citizenship", "type": "alpha" },
+        { "key": "religion", "label": "Religion", "type": "alpha" },
+        { "key": "height_cm", "label": "Height (cm)", "type": "numeric", "maxLength": 3 },
+        { "key": "weight_kg", "label": "Weight (kg)", "type": "numeric", "maxLength": 3 },
         { "key": "father_name", "label": "Father’s name", "type": "name" },
-        { "key": "father_occupation", "label": "Father’s occupation" },
+        { "key": "father_occupation", "label": "Father’s occupation", "type": "alpha" },
         { "key": "mother_name", "label": "Mother’s name", "type": "name" },
-        { "key": "mother_occupation", "label": "Mother’s occupation" },
-        { "key": "language_dialect", "label": "Language or dialect spoken or written" },
+        { "key": "mother_occupation", "label": "Mother’s occupation", "type": "alpha" },
+        { "key": "language_dialect", "label": "Language or dialect spoken or written", "type": "alpha" },
         { "key": "emergency_contact_person", "label": "Emergency contact person", "type": "name" },
-        { "key": "emergency_contact_no", "label": "Emergency contact number", "type": "tel", "maxLength": 40 },
+        { "key": "emergency_contact_no", "label": "Emergency contact number", "type": "tel", "maxLength": 11 },
         { "key": "emergency_contact_address", "label": "Emergency contact address", "maxLength": 255 }
       ]
     },
@@ -32,15 +32,15 @@
       "title": "Educational Background",
       "fields": [
         { "key": "elementary_school", "label": "Elementary school" },
-        { "key": "elementary_year_graduated", "label": "Elementary graduation year", "type": "year" },
+        { "key": "elementary_year_graduated", "label": "Elementary graduation year", "type": "year", "maxLength": 4 },
         { "key": "junior_high_school", "label": "Junior High School" },
-        { "key": "junior_high_school_year_graduated", "label": "Junior High School completion year", "type": "year", "required": false },
+        { "key": "junior_high_school_year_graduated", "label": "Junior High School completion year", "type": "year", "maxLength": 4, "required": false },
         { "key": "senior_high_school", "label": "Senior High School" },
-        { "key": "senior_high_school_year_graduated", "label": "Senior High School graduation year", "type": "year" },
+        { "key": "senior_high_school_year_graduated", "label": "Senior High School graduation year", "type": "year", "maxLength": 4 },
         { "key": "shs_strand", "label": "Senior High School strand", "options": ["STEM", "ABM", "HUMSS", "GAS", "TVL", "Sports Track", "Arts and Design Track", "Other"] },
         { "key": "shs_strand_other", "label": "Specify your strand", "required": false, "maxLength": 100 },
         { "key": "vocational", "label": "Vocational school", "required": false },
-        { "key": "vocational_year_graduated", "label": "Vocational graduation year", "type": "year", "required": false }
+        { "key": "vocational_year_graduated", "label": "Vocational graduation year", "type": "year", "maxLength": 4, "required": false }
       ]
     },
     {
@@ -51,18 +51,18 @@
         { "key": "award_3", "label": "Award or recognition 3", "required": false },
         { "key": "award_4", "label": "Award or recognition 4", "required": false },
         { "key": "award_5", "label": "Award or recognition 5", "required": false },
-        { "key": "special_skills", "label": "Special skills", "type": "textarea", "required": false }
+        { "key": "special_skills", "label": "Special skills", "type": "alpha_textarea", "required": false }
       ]
     },
     {
       "title": "Character References",
       "fields": [
         { "key": "reference_1_name", "label": "Reference 1 name", "type": "name" },
-        { "key": "reference_1_contact", "label": "Reference 1 contact number", "type": "tel", "maxLength": 40 },
+        { "key": "reference_1_contact", "label": "Reference 1 contact number", "type": "tel", "maxLength": 11 },
         { "key": "reference_2_name", "label": "Reference 2 name", "type": "name" },
-        { "key": "reference_2_contact", "label": "Reference 2 contact number", "type": "tel", "maxLength": 40 },
+        { "key": "reference_2_contact", "label": "Reference 2 contact number", "type": "tel", "maxLength": 11 },
         { "key": "reference_3_name", "label": "Reference 3 name", "type": "name" },
-        { "key": "reference_3_contact", "label": "Reference 3 contact number", "type": "tel", "maxLength": 40 }
+        { "key": "reference_3_contact", "label": "Reference 3 contact number", "type": "tel", "maxLength": 11 }
       ]
     }
   ],

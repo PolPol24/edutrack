@@ -5,7 +5,7 @@ import { Check, Copy, KeyRound, Monitor, RefreshCw } from "lucide-react";
 import { apiRequest } from "@/lib/attendance-api";
 import type { Room } from "@/lib/scheduling-ui";
 
-type Kiosk = { kiosk_id: number; kiosk_name: string; room: string; kiosk_status: string };
+type Kiosk = { kiosk_id: number; kiosk_name: string; room: string; kiosk_status: string; kiosk_secret_key?: string | null };
 type CreatedKey = { room_id: number; room_number: string; secret_key: string };
 
 export default function KioskManagement() {
@@ -17,7 +17,8 @@ export default function KioskManagement() {
   const [selectedRoomId, setSelectedRoomId] = useState("");
   const [customKey, setCustomKey] = useState("");
   const [createdKey, setCreatedKey] = useState<CreatedKey | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [kioskQuery, setKioskQuery] = useState("");
   const [action, setAction] = useState<{ kiosk: Kiosk; kind: "revoke" | "reissue" } | null>(null);
   const [busy, setBusy] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
@@ -56,7 +57,7 @@ export default function KioskManagement() {
     setBusy(true);
     setError("");
     setMessage("");
-    setCopied(false);
+    setCopiedKey(null);
     try {
       const result = await apiRequest<CreatedKey & { message: string }>("room_kiosk_key", {
         method: "POST",
@@ -79,10 +80,10 @@ export default function KioskManagement() {
   async function copyKey(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setCopiedKey(value);
+      setTimeout(() => setCopiedKey(cur => (cur === value ? null : cur)), 2500);
     } catch {
-      setCopied(false);
+      setCopiedKey(null);
     }
   }
 
@@ -124,7 +125,7 @@ export default function KioskManagement() {
       </header>
 
       <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
-        Create a <strong>12-character secret key</strong> for each room below. On any device connected to the local network (or this host PC), open <strong>/attendance/kiosk</strong> and enter that room’s 12-character key to bind the device to that room.
+        Create a <strong>12-character secret key</strong> for each room below. On any device connected to the local network (or this host PC), open <strong>/attendance-kiosk</strong> and enter that room’s 12-character key to bind the device to that room.
       </div>
 
       {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
@@ -142,10 +143,10 @@ export default function KioskManagement() {
               onClick={() => void copyKey(createdKey.secret_key)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
             >
-              {copied ? <><Check size={14} />Copied</> : <><Copy size={14} />Copy key</>}
+              {copiedKey === createdKey.secret_key ? <><Check size={14} />Copied</> : <><Copy size={14} />Copy key</>}
             </button>
           </div>
-          <p className="mt-2 text-xs text-emerald-800">Save or copy this key now — for security, only its hash is stored and it cannot be viewed again after leaving this page.</p>
+          <p className="mt-2 text-xs text-emerald-800">Enter this 12-character key at <strong>/attendance-kiosk</strong> to start scanning for Room {createdKey.room_number} immediately.</p>
         </div>
       )}
 
@@ -203,20 +204,50 @@ export default function KioskManagement() {
       </form>
 
       <div>
-        <h3 className="text-sm font-semibold text-slate-900">Paired kiosk devices</h3>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h3 className="text-sm font-semibold text-slate-900">Paired kiosk devices ({kiosks.length})</h3>
+          <input
+            aria-label="Search paired kiosks"
+            value={kioskQuery}
+            onChange={e => setKioskQuery(e.target.value)}
+            placeholder="Search room, device, or secret key"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm sm:w-64"
+          />
+        </div>
         {loading ? (
           <p role="status" className="py-6 text-center text-sm text-slate-500">Loading kiosk devices…</p>
         ) : kiosks.length ? (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500">
-                <tr>{["Device", "Assigned room", "Status", "Authorization"].map(label => <th key={label} className="p-3">{label}</th>)}</tr>
+          <div className="mt-3 max-h-[460px] overflow-auto">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
+                <tr>{["Device", "Assigned room", "Secret Key (12 chars)", "Status", "Authorization"].map(label => <th key={label} className="p-3">{label}</th>)}</tr>
               </thead>
               <tbody>
-                {kiosks.map(kiosk => (
+                {kiosks
+                  .filter(k => `${k.kiosk_name} ${k.room} ${k.kiosk_secret_key ?? ""}`.toLowerCase().includes(kioskQuery.toLowerCase()))
+                  .map(kiosk => (
                   <tr key={kiosk.kiosk_id} className="border-t">
                     <td className="p-3 font-medium">{kiosk.kiosk_name}</td>
                     <td className="p-3">{kiosk.room}</td>
+                    <td className="p-3">
+                      {kiosk.kiosk_secret_key ? (
+                        <div className="inline-flex items-center gap-2">
+                          <code className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-semibold tracking-wider text-slate-900 select-all">
+                            {kiosk.kiosk_secret_key}
+                          </code>
+                          <button
+                            type="button"
+                            aria-label={`Copy secret key for room ${kiosk.room}`}
+                            onClick={() => void copyKey(kiosk.kiosk_secret_key!)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                          >
+                            {copiedKey === kiosk.kiosk_secret_key ? <><Check size={12} className="text-emerald-600" />Copied</> : <><Copy size={12} />Copy</>}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Not set</span>
+                      )}
+                    </td>
                     <td className="p-3">
                       <span className={`rounded-full px-2 py-1 text-xs font-medium ${kiosk.kiosk_status === "active" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>
                         {kiosk.kiosk_status}
@@ -249,7 +280,7 @@ export default function KioskManagement() {
           </div>
         ) : (
           <p className="mt-3 rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
-            No kiosks paired yet. Create a 12-character room secret key above, then open /attendance/kiosk on a local device to pair it.
+            No kiosks paired yet. Create a 12-character room secret key above, then open /attendance-kiosk on a local device to pair it.
           </p>
         )}
       </div>

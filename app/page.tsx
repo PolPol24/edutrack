@@ -1,4 +1,4 @@
-import { GraduationCap, Monitor } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ThemeToggle from "@/components/theme-toggle";
@@ -15,7 +15,7 @@ export default async function Home() {
   const admission = await admissionStatus();
   return (
     <main className="relative grid min-h-screen bg-white lg:grid-cols-2">
-      <div className="absolute right-5 top-5 z-10 flex items-center gap-2 sm:right-8 sm:top-8"><Link href="/attendance/kiosk" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-100"><Monitor size={17} aria-hidden="true"/>Attendance Kiosk</Link><ThemeToggle /></div>
+      <div className="absolute right-5 top-5 z-10 flex items-center gap-2 sm:right-8 sm:top-8"><ThemeToggle /></div>
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex" aria-label="EduTrack student information system">
         <div aria-hidden="true" className="absolute -right-40 -top-40 h-[32rem] w-[32rem] rounded-full border border-white/10" />
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-[22rem] w-[22rem] rounded-full border border-white/10" />

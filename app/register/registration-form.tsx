@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, FileUp, ImagePlus, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Eye, EyeOff, FileUp, ImagePlus, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -32,6 +32,45 @@ const receiptField = registrationFiles.find((file) => file.key === "processing_f
 
 function RequiredMark() {
   return <span className="ml-1 text-red-600" aria-hidden="true">*</span>;
+}
+
+function sanitizeFieldValue(type: string | undefined, value: string, maxLength?: number): string {
+  let cleaned = value;
+  switch (type) {
+    case "name":
+      cleaned = value.replace(/[^\p{L}\p{M} .'’-]/gu, "");
+      break;
+    case "alpha":
+      cleaned = value.replace(/[^\p{L}\p{M} ,.'’\-/()&]/gu, "");
+      break;
+    case "alpha_textarea":
+      cleaned = value.replace(/[^\p{L}\p{M}\s,.'’\-/()&]/gu, "");
+      break;
+    case "tel":
+      cleaned = value.replace(/\D/g, "").slice(0, maxLength ?? 11);
+      break;
+    case "numeric":
+      cleaned = value.replace(/\D/g, "").slice(0, maxLength ?? 3);
+      break;
+    case "year":
+      cleaned = value.replace(/\D/g, "").slice(0, 4);
+      break;
+    default:
+      return value;
+  }
+  return maxLength ? cleaned.slice(0, maxLength) : cleaned;
+}
+
+const PASSWORD_RULES = [
+  { id: "length", label: "At least 12 characters", test: (value: string) => value.length >= 12 },
+  { id: "upper", label: "At least one uppercase letter (A–Z)", test: (value: string) => /[A-Z]/.test(value) },
+  { id: "lower", label: "At least one lowercase letter (a–z)", test: (value: string) => /[a-z]/.test(value) },
+  { id: "digit", label: "At least one number (0–9)", test: (value: string) => /[0-9]/.test(value) },
+  { id: "symbol", label: "At least one special character (!@#$%^&*…)", test: (value: string) => /[^A-Za-z0-9]/.test(value) },
+];
+
+function passwordByteLength(value: string): number {
+  return new TextEncoder().encode(value).length;
 }
 
 type ContactEmailVerificationProps = {
@@ -260,6 +299,17 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
 
   const [isEmailVerified, setIsEmailVerified] = useState(Boolean(application?.email));
   const [emailVerificationToken, setEmailVerificationToken] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const passwordResults = useMemo(
+    () => PASSWORD_RULES.map((rule) => ({ ...rule, passed: rule.test(password) })),
+    [password],
+  );
+  const passwordScore = passwordResults.filter((rule) => rule.passed).length;
+  const isPasswordStrong = passwordScore === PASSWORD_RULES.length && passwordByteLength(password) <= 72;
 
   const handleEmailVerificationChange = useCallback((verified: boolean, token: string) => {
     setIsEmailVerified(verified);
@@ -327,8 +377,11 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
     if (application) {
       body.append("revision_number", String(application.revision_number));
     } else {
-      const password = String(form.get("password") ?? "");
-      if (password !== form.get("confirm_password")) {
+      if (!isPasswordStrong) {
+        setError("Choose a strong password of at least 12 characters (max 72 bytes) with uppercase, lowercase, a number, and a special character.");
+        return;
+      }
+      if (password !== confirmPassword) {
         setError("Your passwords do not match.");
         return;
       }
@@ -393,8 +446,19 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
             <option value="">Select</option>
             {field.options.map((option) => <option key={option} value={option}>{strandLabels[option] ?? option}</option>)}
           </select>
-        ) : field.type === "textarea" ? (
-          <textarea {...common} defaultValue={initialValues[key] ?? ""} rows={4} maxLength={field.maxLength ?? 300} />
+        ) : field.type === "textarea" || field.type === "alpha_textarea" ? (
+          <textarea
+            {...common}
+            defaultValue={initialValues[key] ?? ""}
+            rows={4}
+            maxLength={field.maxLength ?? 300}
+            title={field.type === "alpha_textarea" ? "Alphabetical characters only (numbers are not allowed)" : undefined}
+            onInput={field.type === "alpha_textarea" ? (event) => {
+              const target = event.currentTarget;
+              const cleaned = sanitizeFieldValue(field.type, target.value, field.maxLength ?? 300);
+              if (target.value !== cleaned) target.value = cleaned;
+            } : undefined}
+          />
         ) : (
           <div className={Icon ? "relative" : undefined}>
             {Icon && <Icon size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />}
@@ -402,13 +466,36 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
               className={inputClass + (Icon ? " pl-9" : "")}
               type={["email", "tel", "date"].includes(field.type ?? "") ? field.type : "text"}
               defaultValue={initialValues[key] ?? ""}
-              inputMode={field.type === "year" ? "numeric" : field.type === "decimal" ? "decimal" : undefined}
-              pattern={field.type === "year" ? "[0-9]{4}" : undefined}
-              placeholder={field.type === "year" ? "YYYY" : key === "name_suffix" ? "Jr., III, IV" : undefined}
+              inputMode={field.type === "year" || field.type === "numeric" || field.type === "tel" ? "numeric" : undefined}
+              pattern={
+                field.type === "year" ? "[0-9]{4}"
+                  : field.type === "tel" ? "[0-9]{11}"
+                  : field.type === "numeric" ? "[0-9]{1,3}"
+                  : undefined
+              }
+              title={
+                field.type === "tel" ? "Enter exactly 11 numeric digits (e.g., 09171234567)"
+                  : field.type === "numeric" ? "Enter numerical digits only"
+                  : field.type === "year" ? "Enter a 4-digit numeric year"
+                  : field.type === "name" || field.type === "alpha" ? "Alphabetical characters only (numbers are not allowed)"
+                  : undefined
+              }
+              placeholder={
+                field.type === "year" ? "YYYY"
+                  : field.type === "tel" ? "09XXXXXXXXX"
+                  : key === "name_suffix" ? "Jr., III, IV"
+                  : undefined
+              }
               min={field.min}
               max={field.type === "date" ? maximumDate : undefined}
-              maxLength={field.type === "year" ? 4 : field.maxLength ?? 300}
+              maxLength={field.type === "year" ? 4 : field.type === "tel" ? 11 : field.maxLength ?? 300}
               autoComplete={field.autoComplete}
+              onInput={["name", "alpha", "tel", "numeric", "year"].includes(field.type ?? "") ? (event) => {
+                const target = event.currentTarget;
+                const maxLen = field.type === "year" ? 4 : field.type === "tel" ? 11 : field.maxLength ?? 300;
+                const cleaned = sanitizeFieldValue(field.type, target.value, maxLen);
+                if (target.value !== cleaned) target.value = cleaned;
+              } : undefined}
             />
           </div>
         )}
@@ -564,14 +651,118 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
       {!application && (
         <section className="space-y-4">
           <h2 className={sectionTitleClass}>Sign-in details</h2>
-          <p className="text-sm text-slate-600">Choose a password of at least 8 characters. Atlas will show your EduTrack login email after you submit.</p>
+          <p className="text-sm text-slate-600">
+            Create a strong password with at least 12 characters. Atlas will show your EduTrack login email after you submit.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label htmlFor="password" className={labelClass}>Password<RequiredMark />
-              <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} className={inputClass} required />
-            </label>
-            <label htmlFor="confirm_password" className={labelClass}>Confirm password<RequiredMark />
-              <input id="confirm_password" name="confirm_password" type="password" autoComplete="new-password" minLength={8} maxLength={72} className={inputClass} required />
-            </label>
+            <div>
+              <label htmlFor="password" className={labelClass}>Password<RequiredMark /></label>
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={12}
+                  maxLength={72}
+                  className={inputClass + " pr-10"}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 mt-0.5 rounded-md p-1 text-slate-500 hover:text-slate-800"
+                >
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="confirm_password" className={labelClass}>Confirm password<RequiredMark /></label>
+              <div className="relative">
+                <input
+                  id="confirm_password"
+                  name="confirm_password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  minLength={12}
+                  maxLength={72}
+                  className={inputClass + " pr-10"}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((current) => !current)}
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 mt-0.5 rounded-md p-1 text-slate-500 hover:text-slate-800"
+                >
+                  {showConfirmPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
+              {confirmPassword.length > 0 && (
+                <p className={"mt-1.5 text-xs font-medium " + (password === confirmPassword ? "text-emerald-700" : "text-rose-700")}>
+                  {password === confirmPassword ? "Passwords match." : "Passwords do not match."}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+              <span className="text-slate-700">Strong password guidelines</span>
+              <span className={
+                password.length === 0 ? "text-slate-400"
+                  : passwordScore === 5 ? "text-emerald-700"
+                  : passwordScore >= 3 ? "text-amber-700"
+                  : "text-rose-700"
+              }>
+                {password.length === 0 ? "Not entered"
+                  : passwordScore === 5 ? "Strong"
+                  : passwordScore === 4 ? "Good"
+                  : passwordScore >= 2 ? "Fair"
+                  : "Weak"}
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+              {PASSWORD_RULES.map((rule, index) => (
+                <div
+                  key={rule.id}
+                  className={
+                    "h-1.5 rounded-full transition-colors " +
+                    (index < passwordScore
+                      ? passwordScore === 5
+                        ? "bg-emerald-500"
+                        : passwordScore >= 3
+                          ? "bg-amber-500"
+                          : "bg-rose-500"
+                      : "bg-slate-200")
+                  }
+                />
+              ))}
+            </div>
+            <ul className="grid gap-1.5 text-xs sm:grid-cols-2">
+              {passwordResults.map((rule) => (
+                <li
+                  key={rule.id}
+                  className={"flex items-center gap-2 " + (rule.passed ? "font-medium text-emerald-700" : "text-slate-600")}
+                >
+                  {rule.passed
+                    ? <CheckCircle2 size={14} aria-hidden="true" className="shrink-0 text-emerald-600" />
+                    : <Circle size={14} aria-hidden="true" className="shrink-0 text-slate-400" />}
+                  <span>{rule.label}</span>
+                </li>
+              ))}
+            </ul>
+            {passwordByteLength(password) > 72 && (
+              <p role="alert" className="text-xs font-medium text-rose-700">
+                Password is too long (maximum 72 bytes).
+              </p>
+            )}
           </div>
         </section>
       )}

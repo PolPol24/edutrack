@@ -72,7 +72,7 @@ function hydrate_room_row(array $row): array
     $row['allowed_programs'] = decode_room_list($row['allowed_programs'] ?? null);
     $row['allowed_course_categories'] = decode_room_list($row['allowed_course_categories'] ?? null);
     $row['has_kiosk_key'] = !empty($row['kiosk_key_hash']);
-    unset($row['kiosk_key_hash']);
+    unset($row['kiosk_key_hash'], $row['kiosk_secret_key']);
     return $row;
 }
 

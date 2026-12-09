@@ -177,8 +177,20 @@ function submit_registration(PDO $pdo, array &$savedPaths): array
     require_open_admission($pdo);
     $record = registration_record();
     $password = $_POST['password'] ?? null;
-    if (!is_string($password) || mb_strlen($password, 'UTF-8') < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
-        throw new RequestFailure(422, 'Enter a password with at least 8 characters and no more than 72 bytes.');
+    if (
+        !is_string($password) ||
+        mb_strlen($password, 'UTF-8') < 12 ||
+        strlen($password) > 72 ||
+        str_contains($password, "\0") ||
+        !preg_match('/[A-Z]/', $password) ||
+        !preg_match('/[a-z]/', $password) ||
+        !preg_match('/[0-9]/', $password) ||
+        !preg_match('/[^A-Za-z0-9]/', $password)
+    ) {
+        throw new RequestFailure(
+            422,
+            'Choose a strong password of at least 12 characters (max 72 bytes) with uppercase, lowercase, a number, and a special character.'
+        );
     }
     $files = registration_uploads();
     $record = validate_program_choices($pdo, $record);
