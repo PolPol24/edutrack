@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { isRole, signInDestination } from "@/lib/session";
 
@@ -66,6 +67,11 @@ export default function SignInForm() {
       <button type="submit" disabled={pending} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/25 disabled:cursor-wait disabled:opacity-65">
         {pending ? "Signing in…" : <>Sign in <ArrowRight size={17} aria-hidden="true" /></>}
       </button>
+      <div className="text-center">
+        <Link href="/forgot-password" className="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+          Forgot Password?
+        </Link>
+      </div>
     </form>
   );
 }

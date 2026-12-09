@@ -39,9 +39,31 @@ export default async function Home() {
           </div>
           <PageHeader titleId="sign-in-title" title="Sign in to your account" note="Access the EduTrack test workspace" />
           <SignInForm />
-          <p className="mt-5 text-center text-sm text-slate-500">
-            {admission === "ongoing" ? <>Freshman enrollment is ongoing.<br /><Link href="/register" className="font-semibold text-blue-600 hover:underline">Click here to enroll now</Link></> : admission === "closed" ? <>Freshman enrollment is currently closed.<br />Please wait for the next admission period to enroll.</> : "Admission status is temporarily unavailable. Please try again later."}
-          </p>
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6 text-center shadow-sm">
+            {admission === "ongoing" ? (
+              <>
+                <p className="text-sm font-semibold text-slate-800">Freshman Enrollment</p>
+                <p className="mt-1 text-sm text-slate-500">Freshman enrollment is ongoing for the upcoming term.</p>
+                <div className="pt-5">
+                  <Link
+                    href="/register"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    Click here to enroll now
+                  </Link>
+                </div>
+              </>
+            ) : admission === "closed" ? (
+              <>
+                <p className="text-sm font-semibold text-slate-800">Freshman Enrollment</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Freshman enrollment is currently closed. Please wait for the next admission period to enroll.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">Admission status is temporarily unavailable. Please try again later.</p>
+            )}
+          </div>
         </div>
       </section>
     </main>

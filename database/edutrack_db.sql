@@ -440,7 +440,7 @@ CREATE TABLE `compreface_student_faces` (
 
 LOCK TABLES `compreface_student_faces` WRITE;
 /*!40000 ALTER TABLE `compreface_student_faces` DISABLE KEYS */;
-INSERT INTO `compreface_student_faces` VALUES (42,'atlas-student-42-b49f08d9927c9815','revoked','2026-12-09 12:59:37','2026-12-09 04:59:37','2026-12-09 05:38:36');
+INSERT INTO `compreface_student_faces` VALUES (42,'atlas-student-42-988a90fc47a30ba4','active','2026-12-09 14:38:29','2026-12-09 04:59:37','2026-12-09 06:38:29');
 /*!40000 ALTER TABLE `compreface_student_faces` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -630,6 +630,48 @@ LOCK TABLES `courses` WRITE;
 /*!40000 ALTER TABLE `courses` DISABLE KEYS */;
 INSERT INTO `courses` VALUES (10,'GNED 02','Ethics','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(11,'GNED 05','Purposive Communication','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(12,'GNED 11','Kontesktwalisadong Komunikasyon sa Filipino','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(13,'COSC 50','Discrete Structures I','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(14,'DCIT 21','Introduction to Computing','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(15,'DCIT 22','Computer Programming I','',3.00,1,1.00,6.00,'lecture_lab','Major','checklist'),(16,'PATHFIT 1','Movement Enhancement','',2.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(17,'NSTP 1','National Service Training Program 1','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(18,'CVSU 101','Institutional Orientation (non-credit)','',0.00,0,1.00,0.00,'lecture_only','GNED','checklist'),(19,'GNED 01','Art Appreciation','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(20,'GNED 03','Mathematics in the Modern World','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(21,'GNED 06','Science, Technology and Society','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(22,'GNED 12','Dalumat Ng/Sa Filipino','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(23,'DCIT 23','Computer Programming II','',3.00,1,1.00,6.00,'lecture_lab','Major','checklist'),(24,'ITEC 50','Web Systems and Technologies','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(25,'PATHFIT 2','Fitness Exercises','',2.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(26,'NSTP 2','National Service Training Program 2','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(27,'GNED 04','Mga Babasahin Hinggil sa Kasaysayan ng Pilipinas','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(28,'MATH 1','Analytic Geometry','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(29,'COSC 55','Discrete Structures II','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(30,'COSC 60','Digital Logic Design','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(31,'DCIT 50','Object Oriented Programming','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(32,'DCIT 24','Information Management','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(33,'INSY 50','Fundamentals of Information Systems','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(34,'PATHFIT 3','Physical Activities towards Health and Fitness 1','',2.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(35,'GNED 08','Understanding the Self','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(36,'GNED 14','PanitikangPanlipunan','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(37,'MATH 2','Calculus','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(38,'COSC 65','Architecture and Organization','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(39,'COSC 70','Software Engineering I','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(40,'DCIT 25','Data Structures and Algorithms','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(41,'DCIT 55','Advanced Database Management System','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(42,'PATHFIT 4','Physical Activities towards Health and Fitness 2','',2.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(43,'MATH 3','Linear Algebra','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(44,'COSC 75','Software Engineering II','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(45,'COSC 80','Operating Systems','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(46,'COSC 85','Networks and Communication','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(47,'COSC 101','CS Elective 1 (Computer Graphics and Visual Computing)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(48,'DCIT 26','Applications Dev\'t and Emerging Technologies','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(49,'DCIT 65','Social and Professional Issues','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(50,'GNED 09','Life and Works of Rizal','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(51,'MATH 4','Experimental Statistics','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(52,'COSC 106','CS Elective 2 (Introduction to Game Development)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(53,'COSC 90','Design and Analysis of Algorithm','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(54,'COSC 95','Programming Languages','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(55,'DCIT 60','Methods of Research','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(56,'ITEC 85','Information Assurance and Security','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(57,'COSC 199','Practicum','',3.00,0,0.00,0.00,'lecture_only','Major','checklist'),(58,'ITEC 80','Human Computer Interaction','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(59,'COSC 100','Automata Theory and Formal Languages','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(60,'COSC 105','Intelligent Systems','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(61,'COSC 111','CS Elective 3 (Internet of Things)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(62,'COSC 200A','Undergraduate Thesis I','',3.00,0,1.00,0.00,'lecture_only','Major','checklist'),(63,'GNED 07','The Contemporary World','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(64,'GNED 10','Gender and Society','',3.00,0,2.00,0.00,'lecture_only','GNED','checklist'),(65,'COSC 110','Numerical and Symbolic Computation','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(66,'COSC 200B','Undergraduate Thesis II','',3.00,0,1.00,0.00,'lecture_only','Major','checklist'),(67,'ITEC 55','Platform Technologies','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(68,'ITEC 60','Integrated Programming and Technologies 1','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(69,'ITEC 65','Open Source Technology','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(70,'ITEC 70','Multimedia Systems','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(71,'STAT 2','Applied Statistics','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(72,'ITEC 75','System Integration and Architecture 1','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(73,'ITEC 90','Network Fundamentals','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(74,'INSY 55','System Analysis and Design','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(75,'ITEC 95','Quantitative Methods (Modeling & Simulation)','',3.00,0,2.00,0.00,'lecture_only','Major','checklist'),(76,'ITEC 101','IT ELECTIVE 1 (Human Computer Interaction 2)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(77,'ITEC 106','IT ELECTIVE 2 (Web System and Technologies 2)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(78,'ITEC 100','Information Assurance and Security 2','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(79,'ITEC 105','Network Management','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(80,'ITEC 200A','Capstone Project and Research 1','',3.00,0,0.00,0.00,'lecture_only','Major','checklist'),(81,'ITEC 111','IT ELECTIVE 3 (Integrated Programming and Technologies 2)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(82,'ITEC 116','IT ELECTIVE 4 (Systems Integration and Architecture 2)','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(83,'ITEC 110','Systems Administration and Maintenance','',3.00,1,2.00,3.00,'lecture_lab','Major','checklist'),(84,'ITEC 200B','Capstone Project and Research 2','',3.00,0,0.00,0.00,'lecture_only','Major','checklist'),(85,'ITEC 199','Practicum (minimum 486 hours)','',6.00,0,0.00,0.00,'lecture_only','Major','checklist');
 /*!40000 ALTER TABLE `courses` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `email_otps`
+--
+
+DROP TABLE IF EXISTS `email_otps`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `email_otps` (
+  `otp_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `purpose` enum('application_verification','password_reset') NOT NULL,
+  `target_email` varchar(254) NOT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `otp_hash` varchar(255) NOT NULL,
+  `attempts` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `max_attempts` tinyint(3) unsigned NOT NULL DEFAULT 3,
+  `status` enum('active','verified','consumed','expired','invalidated') NOT NULL DEFAULT 'active',
+  `verification_token_hash` char(64) DEFAULT NULL,
+  `verification_token_expires_at` datetime DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `verified_at` datetime DEFAULT NULL,
+  `consumed_at` datetime DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`otp_id`),
+  UNIQUE KEY `uq_email_otps_verification_token` (`verification_token_hash`),
+  KEY `ix_email_otps_purpose_email_status` (`purpose`,`target_email`,`status`,`created_at`),
+  KEY `ix_email_otps_purpose_user_status` (`purpose`,`user_id`,`status`,`created_at`),
+  KEY `ix_email_otps_expires` (`expires_at`),
+  KEY `fk_email_otps_user` (`user_id`),
+  CONSTRAINT `fk_email_otps_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `email_otps`
+--
+
+LOCK TABLES `email_otps` WRITE;
+/*!40000 ALTER TABLE `email_otps` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_otps` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -833,6 +875,72 @@ LOCK TABLES `instructors` WRITE;
 /*!40000 ALTER TABLE `instructors` DISABLE KEYS */;
 INSERT INTO `instructors` VALUES (40,'Abigail Agbayani'),(112,'Abigail Flores'),(117,'Abigail Gonzales'),(115,'Abigail Manalo'),(85,'Abigail Rivera'),(42,'Abigail Sison'),(9,'Adrian Agbayani'),(111,'Adrian Del Rosario'),(135,'Adrian Dela Cruz'),(88,'Adrian Gonzales'),(31,'Adrian Magbanua'),(54,'Adrian Soriano'),(47,'Althea Abad'),(131,'Althea Pascual'),(62,'Amihan Agbayani'),(130,'Amihan Bautista'),(16,'Amihan Flores'),(134,'Amihan Mendoza'),(125,'Andres Abad'),(146,'Andres Alcantara'),(56,'Andres Cruz'),(87,'Andres Garcia'),(137,'Andres Mendoza'),(70,'Andres Soriano'),(148,'Angela Cruz'),(110,'Antonio Abad'),(27,'Antonio Gonzales'),(29,'Antonio Lim'),(104,'Antonio Ramos'),(46,'Antonio Tolentino'),(10,'Beatriz Bautista'),(43,'Beatriz Domingo'),(98,'Beatriz Flores'),(142,'Beatriz Gonzales'),(132,'Beatriz Manalo'),(140,'Carlo Alcantara'),(83,'Carlo Aquino'),(69,'Carlo Castillo'),(123,'Carlo Pascual'),(119,'Carlo Sison'),(74,'Carlo Villanueva'),(95,'Carmela Agbayani'),(23,'Carmela Manalo'),(73,'Carmela Salazar'),(61,'Carmela Soriano'),(108,'Cecilia Agbayani'),(30,'Cecilia Alcantara'),(90,'Cecilia Bautista'),(129,'Cecilia Mercado'),(78,'Cecilia Tolentino'),(116,'Daniel Garcia'),(97,'Daniel Lazaro'),(12,'Daniel Navarro'),(99,'Daniel Tolentino'),(94,'Diana Lazaro'),(59,'Diana Manalo'),(71,'Diana Reyes'),(84,'Elena Agbayani'),(158,'Elena Del Rosario'),(35,'Elena Gonzales'),(51,'Elena Salazar'),(126,'Emilio Garcia'),(49,'Emilio Rivera'),(159,'Gabriel Alcantara'),(103,'Gabriel Aquino'),(133,'Gabriel Cruz'),(114,'Gabriel Isidro'),(124,'Gabriel Lazaro'),(150,'Isabel Ramos'),(121,'Isabel Santos'),(53,'Isabel Sison'),(14,'Isabel Soriano'),(100,'Jaime Abad'),(39,'Jaime Dela Cruz'),(89,'Jaime Navarro'),(96,'Jaime Ramos'),(118,'Jaime Soriano'),(21,'Josefa Garcia'),(55,'Josefa Gonzales'),(82,'Josefa Salazar'),(25,'Josefa Tolentino'),(19,'Lorenzo Gonzales'),(101,'Lorenzo Lazaro'),(151,'Lorenzo Lim'),(122,'Lorenzo Mendoza'),(127,'Lorenzo Mercado'),(120,'Lorenzo Rivera'),(139,'Lorenzo Salazar'),(15,'Lorenzo Sison'),(77,'Lucia Agbayani'),(143,'Lucia Bautista'),(32,'Lucia Gonzales'),(86,'Lucia Mendoza'),(41,'Lucia Ramos'),(48,'Luis Gonzales'),(149,'Luis Lacsamana'),(138,'Luis Manalo'),(80,'Luis Navarro'),(60,'Luis Sison'),(152,'Maribel Castillo'),(18,'Maribel Garcia'),(106,'Maribel Santos'),(44,'Maribel Tolentino'),(36,'Mateo Abad'),(52,'Mateo Bautista'),(45,'Mateo Domingo'),(17,'Mateo Tolentino'),(145,'Miguel Lim'),(57,'Miguel Mendoza'),(157,'Miguel Ocampo'),(24,'Miguel Reyes'),(154,'Miguel Soriano'),(26,'Natividad Alcantara'),(155,'Natividad Flores'),(64,'Natividad Lacsamana'),(81,'Natividad Ocampo'),(63,'Natividad Ramos'),(102,'Natividad Soriano'),(66,'Natividad Villanueva'),(105,'Nico Bautista'),(75,'Nico Lacsamana'),(109,'Nico Ocampo'),(144,'Nico Ramos'),(13,'Nico Rivera'),(136,'Rafael Agbayani'),(147,'Rafael Aquino'),(93,'Rafael Bautista'),(33,'Rafael Cruz'),(91,'Rafael Tolentino'),(50,'Reina Cruz'),(37,'Reina Garcia'),(113,'Reina Magbanua'),(107,'Reina Pascual'),(34,'Sofia Domingo'),(128,'Sofia Magbanua'),(38,'Sofia Navarro'),(92,'Sofia Ocampo'),(8,'Sofia Rivera'),(76,'Sofia Santos'),(79,'Teresa Flores'),(22,'Teresa Garcia'),(11,'Teresa Mercado'),(156,'Teresa Salazar'),(72,'Tomas Cruz'),(153,'Tomas Isidro'),(58,'Tomas Manalo'),(65,'Tomas Mendoza'),(141,'Victoria Agbayani'),(28,'Victoria Aquino'),(67,'Victoria Castillo'),(20,'Victoria Ocampo'),(68,'Victoria Villanueva');
 /*!40000 ALTER TABLE `instructors` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `otp_audit_logs`
+--
+
+DROP TABLE IF EXISTS `otp_audit_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `otp_audit_logs` (
+  `audit_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_type` enum('OTP Requested','OTP Verified','OTP Expired','Password Reset Completed','Application Email Verified') NOT NULL,
+  `purpose` enum('application_verification','password_reset') NOT NULL,
+  `otp_id` bigint(20) unsigned DEFAULT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `application_id` bigint(20) unsigned DEFAULT NULL,
+  `target_email` varchar(254) DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `details` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`details`)),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`audit_id`),
+  KEY `ix_otp_audit_event_created` (`event_type`,`created_at`),
+  KEY `ix_otp_audit_user` (`user_id`,`created_at`),
+  KEY `ix_otp_audit_application` (`application_id`,`created_at`),
+  KEY `fk_otp_audit_otp` (`otp_id`),
+  CONSTRAINT `fk_otp_audit_application` FOREIGN KEY (`application_id`) REFERENCES `student_applications` (`request_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_otp_audit_otp` FOREIGN KEY (`otp_id`) REFERENCES `email_otps` (`otp_id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_otp_audit_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `otp_audit_logs`
+--
+
+LOCK TABLES `otp_audit_logs` WRITE;
+/*!40000 ALTER TABLE `otp_audit_logs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `otp_audit_logs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `otp_rate_limits`
+--
+
+DROP TABLE IF EXISTS `otp_rate_limits`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `otp_rate_limits` (
+  `rate_limit_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `purpose` enum('application_verification','password_reset') NOT NULL,
+  `subject_hash` char(64) NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`rate_limit_id`),
+  KEY `ix_otp_rate_limits_subject` (`purpose`,`subject_hash`,`created_at`),
+  KEY `ix_otp_rate_limits_ip` (`purpose`,`ip_address`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `otp_rate_limits`
+--
+
+LOCK TABLES `otp_rate_limits` WRITE;
+/*!40000 ALTER TABLE `otp_rate_limits` DISABLE KEYS */;
+/*!40000 ALTER TABLE `otp_rate_limits` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1081,6 +1189,7 @@ CREATE TABLE `student_applications` (
   `last_name` varchar(80) NOT NULL,
   `date_of_birth` date NOT NULL,
   `email` varchar(254) NOT NULL,
+  `email_verified_at` datetime DEFAULT NULL,
   `phone` varchar(40) NOT NULL,
   `program_id` varchar(10) NOT NULL,
   `year_level` tinyint(3) unsigned NOT NULL DEFAULT 1,
@@ -1103,7 +1212,7 @@ CREATE TABLE `student_applications` (
   CONSTRAINT `fk_application_program` FOREIGN KEY (`program_id`) REFERENCES `programs` (`program_id`),
   CONSTRAINT `fk_application_reviewer` FOREIGN KEY (`reviewed_by_user_id`) REFERENCES `users` (`user_id`),
   CONSTRAINT `fk_application_student` FOREIGN KEY (`created_user_id`) REFERENCES `users` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1112,7 +1221,7 @@ CREATE TABLE `student_applications` (
 
 LOCK TABLES `student_applications` WRITE;
 /*!40000 ALTER TABLE `student_applications` DISABLE KEYS */;
-INSERT INTO `student_applications` VALUES (25,'Jefferson Michael','Tan','2004-12-15','jeffersonmichaelriosa07@gmail.com','09636614632','CS-02',1,'{\"middle_name\":\"Riosa\",\"sex\":\"Male\",\"place_of_birth\":\"Tondo, Manila\",\"permanent_address\":\"Blk 10 Lot 8 Greenplace Homes 2, Malagasang II-B, Imus City, Cavite\",\"civil_status\":\"Single\",\"citizenship\":\"Filipino\",\"religion\":\"Protestant\",\"height_cm\":\"168\",\"weight_kg\":\"69\",\"father_name\":\"Jefferson C. Tan\",\"father_occupation\":\"Driver\",\"mother_name\":\"Mylene R. Tan\",\"mother_occupation\":\"Accountant\",\"language_dialect\":\"Tagalog\",\"emergency_contact_person\":\"Mylene Tan\",\"emergency_contact_no\":\"09636614632\",\"emergency_contact_address\":\"Blk 10 Lot 8 Greenplace Homes 2, Malagasang II-B, Imus City, Cavite\",\"elementary_school\":\"Malagasang II Elementary School\",\"elementary_year_graduated\":\"2017\",\"high_school\":\"Philippine Christian University\",\"high_school_year_graduated\":\"2023\",\"reference_1_name\":\"Person I\",\"reference_1_contact\":\"09123456789\",\"reference_2_name\":\"Person II\",\"reference_2_contact\":\"09123456789\",\"reference_3_name\":\"Person III\",\"reference_3_contact\":\"09123456789\",\"junior_high_school\":\"Gen. Tomas Mascardo National High School\",\"junior_high_school_year_graduated\":\"2021\",\"senior_high_school\":\"Philippine Christian University - Dasmari\\u00f1as\",\"senior_high_school_year_graduated\":\"2023\",\"shs_strand\":\"TVL\"}','approved','Welcome to the university!',2,42,'2026-12-04 13:40:09','2026-12-04 21:46:00','jeffersonmichaelriosa07@gmail.com',NULL,1);
+INSERT INTO `student_applications` VALUES (25,'Jefferson Michael','Tan','2004-12-15','jeffersonmichaelriosa07@gmail.com',NULL,'09636614632','CS-02',1,'{\"middle_name\":\"Riosa\",\"sex\":\"Male\",\"place_of_birth\":\"Tondo, Manila\",\"permanent_address\":\"Blk 10 Lot 8 Greenplace Homes 2, Malagasang II-B, Imus City, Cavite\",\"civil_status\":\"Single\",\"citizenship\":\"Filipino\",\"religion\":\"Protestant\",\"height_cm\":\"168\",\"weight_kg\":\"69\",\"father_name\":\"Jefferson C. Tan\",\"father_occupation\":\"Driver\",\"mother_name\":\"Mylene R. Tan\",\"mother_occupation\":\"Accountant\",\"language_dialect\":\"Tagalog\",\"emergency_contact_person\":\"Mylene Tan\",\"emergency_contact_no\":\"09636614632\",\"emergency_contact_address\":\"Blk 10 Lot 8 Greenplace Homes 2, Malagasang II-B, Imus City, Cavite\",\"elementary_school\":\"Malagasang II Elementary School\",\"elementary_year_graduated\":\"2017\",\"high_school\":\"Philippine Christian University\",\"high_school_year_graduated\":\"2023\",\"reference_1_name\":\"Person I\",\"reference_1_contact\":\"09123456789\",\"reference_2_name\":\"Person II\",\"reference_2_contact\":\"09123456789\",\"reference_3_name\":\"Person III\",\"reference_3_contact\":\"09123456789\",\"junior_high_school\":\"Gen. Tomas Mascardo National High School\",\"junior_high_school_year_graduated\":\"2021\",\"senior_high_school\":\"Philippine Christian University - Dasmari\\u00f1as\",\"senior_high_school_year_graduated\":\"2023\",\"shs_strand\":\"TVL\"}','approved','Welcome to the university!',2,42,'2026-12-04 13:40:09','2026-12-04 21:46:00','jeffersonmichaelriosa07@gmail.com',NULL,1);
 /*!40000 ALTER TABLE `student_applications` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1259,7 +1368,7 @@ CREATE TABLE `users` (
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `uq_users_email` (`email`),
   UNIQUE KEY `uq_users_student_number` (`student_number`)
-) ENGINE=InnoDB AUTO_INCREMENT=378 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=379 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1268,7 +1377,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'Alex Rivera','student@edutrack.edu','$2y$10$kf49LVB4WILhhNDmHURj3uyNDC8yS0xqMcJC5swc7.bhzqJ0VCnx2','student','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(2,'Jordan Santos','registrar@edutrack.edu','$2y$10$PF1oGJsfiE9Fl4FcCjIQNOBpv5AxqQD9Q2Jl5YJ14pp2pCqWeekqK','registrar','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(3,'Casey Reyes','admin@edutrack.edu','$2y$10$g2tTy4ZuXYbWCFa9T12HCuae1Ck4ZFsqBOjmreZ0/WgRlorOXARzu','admin','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(42,'Jefferson Michael Riosa Tan','jmrtan@edutrack.edu','$2y$10$fUUrJhx9BOt8XnTzMkzBl.lITZMRvaoo/LvY1/h6WXmDD82JUpY9a','student','active','2026-12-04 13:40:09','202600009','CS-02',1,0,0);
+INSERT INTO `users` VALUES (1,'Alex Rivera','student@edutrack.edu','$2y$10$kf49LVB4WILhhNDmHURj3uyNDC8yS0xqMcJC5swc7.bhzqJ0VCnx2','student','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(2,'Jordan Santos','registrar@edutrack.edu','$2y$10$PF1oGJsfiE9Fl4FcCjIQNOBpv5AxqQD9Q2Jl5YJ14pp2pCqWeekqK','registrar','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(3,'Casey Reyes','admin@edutrack.edu','$2y$10$g2tTy4ZuXYbWCFa9T12HCuae1Ck4ZFsqBOjmreZ0/WgRlorOXARzu','admin','active','2026-12-04 11:21:53',NULL,NULL,NULL,0,1),(42,'Jefferson Michael Riosa Tan','jmrtan@edutrack.edu','$2y$10$fUUrJhx9BOt8XnTzMkzBl.lITZMRvaoo/LvY1/h6WXmDD82JUpY9a','student','suspended','2026-12-04 13:40:09','202600009','CS-02',1,0,1);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 

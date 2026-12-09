@@ -5,6 +5,7 @@ require_once __DIR__ . '/academic_periods.php';
 
 require_once __DIR__ . '/application_uploads.php';
 require_once __DIR__ . '/programs.php';
+require_once __DIR__ . '/otp.php';
 
 function registration_record(): array
 {
@@ -185,9 +186,10 @@ function submit_registration(PDO $pdo, array &$savedPaths): array
 
     $pdo->beginTransaction();
     require_open_admission($pdo, true);
+    $verifiedOtpId = consume_application_email_verification($pdo, $record['email'], $_POST['email_verification_token'] ?? null);
     $save = $pdo->prepare(
-        'INSERT INTO student_applications (first_name, last_name, date_of_birth, email, phone, program_id, application_details, created_user_id)
-         VALUES (:first_name, :last_name, :date_of_birth, :email, :phone, :program_id, :application_details, :created_user_id)'
+        'INSERT INTO student_applications (first_name, last_name, date_of_birth, email, email_verified_at, phone, program_id, application_details, created_user_id)
+         VALUES (:first_name, :last_name, :date_of_birth, :email, NOW(), :phone, :program_id, :application_details, :created_user_id)'
     );
     $account = create_applicant_account($pdo, $record, $password);
     try {
@@ -199,6 +201,8 @@ function submit_registration(PDO $pdo, array &$savedPaths): array
         throw $error;
     }
     $id = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE otp_audit_logs SET application_id = ?, user_id = ? WHERE otp_id = ?')
+        ->execute([$id, $account['userId'], $verifiedOtpId]);
     store_application_files($pdo, $id, $files, $savedPaths);
     $pdo->commit();
     return ['request_id' => $id, 'school_email' => $account['schoolEmail']];
@@ -218,19 +222,24 @@ function resubmit_registration(PDO $pdo, int $studentId, array &$savedPaths): in
     $revision = filter_var($_POST['revision_number'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
     $pdo->beginTransaction();
-    $query = $pdo->prepare('SELECT request_id, request_status, revision_number FROM student_applications WHERE created_user_id = ? FOR UPDATE');
+    $query = $pdo->prepare('SELECT request_id, request_status, revision_number, email FROM student_applications WHERE created_user_id = ? FOR UPDATE');
     $query->execute([$studentId]);
     $application = $query->fetch();
     if (!$application || $application['request_status'] !== 'revision_required' || (int)$application['revision_number'] !== $revision) {
         throw new RequestFailure(409, 'This application has changed. Return to your dashboard and open the latest revision.');
     }
     require_available_contact_email($pdo, $record['email'], $studentId);
+    $emailChanged = strtolower($record['email']) !== strtolower((string)$application['email']);
+    $verifiedOtpId = $emailChanged
+        ? consume_application_email_verification($pdo, $record['email'], $_POST['email_verification_token'] ?? null)
+        : null;
     $id = (int)$application['request_id'];
     $existing = stored_application_files($pdo, $id);
     $files = registration_uploads($existing);
+    $emailVerifiedSql = $emailChanged ? ', email_verified_at = NOW()' : '';
     $update = $pdo->prepare(
         "UPDATE student_applications SET first_name = :first_name, last_name = :last_name, date_of_birth = :date_of_birth,
-            email = :email, phone = :phone, program_id = :program_id, application_details = :application_details,
+            email = :email{$emailVerifiedSql}, phone = :phone, program_id = :program_id, application_details = :application_details,
             request_status = 'pending', revision_reasons = NULL, reviewed_at = NULL, reviewed_by_user_id = NULL
          WHERE request_id = :request_id"
     );
@@ -241,6 +250,10 @@ function resubmit_registration(PDO $pdo, int $studentId, array &$savedPaths): in
             throw new RequestFailure(409, 'Another open application already uses this contact email.');
         }
         throw $error;
+    }
+    if ($verifiedOtpId !== null) {
+        $pdo->prepare('UPDATE otp_audit_logs SET application_id = ?, user_id = ? WHERE otp_id = ?')
+            ->execute([$id, $studentId, $verifiedOtpId]);
     }
     $name = $pdo->prepare('UPDATE users SET full_name = ? WHERE user_id = ?');
     $name->execute([registration_name($record), $studentId]);

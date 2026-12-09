@@ -32,12 +32,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: { e
           <ArrowLeft size={16} aria-hidden="true" /> {application ? "Back to dashboard" : "Back to sign in"}
         </Link>
         <section className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
-          <div className="bg-slate-950 px-6 pt-7 text-white sm:px-9">
-            <div className="mb-4 flex items-center gap-3">
+          <div className="bg-slate-950 px-6 py-7 text-white sm:px-9">
+            <div className="mb-5 flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600"><GraduationCap size={22} aria-hidden="true" /></span>
               <span className="text-lg font-semibold tracking-tight">EduTrack</span>
             </div>
-            <PageHeader tone="dark" title={application ? "Revise your freshman application" : "Freshman application form"}
+            <PageHeader tone="dark" className="mb-0" title={application ? "Revise your freshman application" : "Freshman application form"}
               note={application ? "Update the details or files flagged by the registrar" : "Submit your details and sample documents for admission"} />
           </div>
           <RegistrationForm key={application?.revision_number ?? "new"} application={application} />

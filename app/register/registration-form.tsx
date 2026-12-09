@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, FileUp, ImagePlus, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileUp, ImagePlus, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import ApplicationRevisionNotice from "@/components/application-revision-notice";
 import {
   applicationNumber, registrationFiles, registrationGroups, registrationRequest, registrationValues,
@@ -34,6 +34,207 @@ function RequiredMark() {
   return <span className="ml-1 text-red-600" aria-hidden="true">*</span>;
 }
 
+type ContactEmailVerificationProps = {
+  field: Field;
+  label?: string;
+  required: boolean;
+  initialEmail: string;
+  initiallyVerified: boolean;
+  isRevision: boolean;
+  onVerificationChange: (verified: boolean, token: string) => void;
+};
+
+function ContactEmailVerification({
+  field,
+  label,
+  required,
+  initialEmail,
+  initiallyVerified,
+  isRevision,
+  onVerificationChange,
+}: ContactEmailVerificationProps) {
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const [verifiedEmail, setVerifiedEmail] = useState(initiallyVerified ? initialEmail.trim().toLowerCase() : "");
+  const [otpTargetEmail, setOtpTargetEmail] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState<"send" | "verify" | null>(null);
+  const [otpMessage, setOtpMessage] = useState("");
+  const [otpError, setOtpError] = useState("");
+  const isVerified = verifiedEmail !== "";
+
+  function handleEmailChange() {
+    const current = (emailInputRef.current?.value ?? "").trim().toLowerCase();
+    if (verifiedEmail !== "" && current !== verifiedEmail) {
+      setVerifiedEmail("");
+      onVerificationChange(false, "");
+    }
+    if (otpSent && current !== otpTargetEmail) {
+      setOtpSent(false);
+      setOtpTargetEmail("");
+      setOtpCode("");
+    }
+    if (otpMessage) setOtpMessage("");
+    if (otpError) setOtpError("");
+  }
+
+  async function requestEmailOtp() {
+    if (otpBusy) return;
+    const email = (emailInputRef.current?.value ?? "").trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setOtpError("Enter a valid contact email address first.");
+      setOtpMessage("");
+      return;
+    }
+    setOtpBusy("send");
+    setOtpError("");
+    setOtpMessage("");
+    try {
+      const response = await fetch("/api/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "request_application_otp",
+          email,
+          revision: isRevision,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error ?? "Unable to send verification code. Try again.");
+      }
+      setOtpTargetEmail(email);
+      setOtpSent(true);
+      setOtpCode("");
+      setOtpMessage(payload.message ?? "A 6-digit verification code has been sent to your email.");
+    } catch (cause) {
+      setOtpError(cause instanceof Error ? cause.message : "Unable to send verification code. Try again.");
+    } finally {
+      setOtpBusy(null);
+    }
+  }
+
+  async function verifyEmailOtp() {
+    if (otpBusy) return;
+    const email = (emailInputRef.current?.value ?? "").trim().toLowerCase();
+    const code = otpCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setOtpError("Enter the 6-digit numeric verification code.");
+      return;
+    }
+    setOtpBusy("verify");
+    setOtpError("");
+    setOtpMessage("");
+    try {
+      const response = await fetch("/api/otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify_application_otp",
+          email,
+          otp: code,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.verified || !payload?.verification_token) {
+        throw new Error(payload?.error ?? "Unable to verify the code. Try again.");
+      }
+      setVerifiedEmail(email);
+      setOtpSent(false);
+      setOtpTargetEmail("");
+      setOtpCode("");
+      setOtpMessage("Contact email verified.");
+      onVerificationChange(true, payload.verification_token);
+    } catch (cause) {
+      setOtpError(cause instanceof Error ? cause.message : "Unable to verify the code. Try again.");
+    } finally {
+      setOtpBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor="email" className={labelClass}>
+          <span>{label ?? field.label}{required && <RequiredMark />}</span>
+        </label>
+        {isVerified ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <CheckCircle2 size={13} aria-hidden="true" /> Verified
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-amber-700">Verification required</span>
+        )}
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Mail size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            ref={emailInputRef}
+            id="email"
+            name="email"
+            required={required}
+            type="email"
+            defaultValue={initialEmail}
+            onChange={handleEmailChange}
+            maxLength={field.maxLength ?? 254}
+            autoComplete={field.autoComplete}
+            className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          />
+        </div>
+        {!isVerified && (
+          <button
+            type="button"
+            onClick={() => void requestEmailOtp()}
+            disabled={otpBusy !== null}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <ShieldCheck size={15} aria-hidden="true" />
+            {otpBusy === "send" ? "Sending…" : otpSent ? "Resend Code" : "Verify Email"}
+          </button>
+        )}
+      </div>
+      {otpSent && !isVerified && (
+        <div className="space-y-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3">
+          <p className="text-xs font-medium text-blue-900">
+            Enter the 6-digit verification code sent to <strong>{otpTargetEmail}</strong>. Code expires in 5 minutes.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otpCode}
+              onChange={(event) => {
+                setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                if (otpError) setOtpError("");
+              }}
+              placeholder="6-digit code"
+              aria-label="Email verification code"
+              className="w-full rounded-lg border border-blue-300 bg-white px-3 py-2 font-mono text-sm tracking-[0.25em] outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 sm:max-w-[180px]"
+            />
+            <button
+              type="button"
+              onClick={() => void verifyEmailOtp()}
+              disabled={otpBusy !== null || otpCode.length !== 6}
+              className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {otpBusy === "verify" ? "Verifying…" : "Confirm Code"}
+            </button>
+          </div>
+        </div>
+      )}
+      {otpMessage && !otpError && (
+        <p className="text-xs font-medium text-emerald-700">{otpMessage}</p>
+      )}
+      {otpError && (
+        <p role="alert" className="text-xs font-medium text-rose-700">{otpError}</p>
+      )}
+    </div>
+  );
+}
+
 type RegistrationFormProps = { application?: RevisionApplication };
 
 export default function RegistrationForm({ application }: RegistrationFormProps) {
@@ -52,7 +253,19 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
   const existingPhoto = existingFiles.get(photoField.key);
   const preview = photoPreview || (existingPhoto ? "/api/applications?view=revision&file_id=" + existingPhoto.file_id : "");
   const initialValues = application ? registrationValues(application) : {};
-  const maximumDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
+  const maximumDate = useMemo(
+    () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date()),
+    [],
+  );
+
+  const [isEmailVerified, setIsEmailVerified] = useState(Boolean(application?.email));
+  const [emailVerificationToken, setEmailVerificationToken] = useState("");
+
+  const handleEmailVerificationChange = useCallback((verified: boolean, token: string) => {
+    setIsEmailVerified(verified);
+    setEmailVerificationToken(token);
+    if (verified) setError("");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,6 +304,10 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
     event.preventDefault();
     if (pending) return;
     setError("");
+    if (!isEmailVerified) {
+      setError("Verify your contact email address before submitting your application.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const body = new FormData();
     const details = Object.fromEntries([...fields.keys()].map((key) => [key, form.get(key) ?? ""]));
@@ -104,6 +321,9 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
       return;
     }
     body.append("registration_data", JSON.stringify(details));
+    if (emailVerificationToken) {
+      body.append("email_verification_token", emailVerificationToken);
+    }
     if (application) {
       body.append("revision_number", String(application.revision_number));
     } else {
@@ -146,6 +366,20 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
     const required = key === "shs_strand_other" || field.required !== false;
     const common = { id: key, name: key, required, className: inputClass };
     const Icon = key === "phone" ? Phone : key === "email" ? Mail : null;
+    if (key === "email") {
+      return (
+        <ContactEmailVerification
+          key={key}
+          field={field}
+          label={label}
+          required={required}
+          initialEmail={initialValues.email ?? ""}
+          initiallyVerified={Boolean(application?.email)}
+          isRevision={Boolean(application)}
+          onVerificationChange={handleEmailVerificationChange}
+        />
+      );
+    }
     return (
       <label key={key} htmlFor={key} className={labelClass}>
         <span>{label ?? field.label}{required && <RequiredMark />}</span>
@@ -347,7 +581,12 @@ export default function RegistrationForm({ application }: RegistrationFormProps)
           {error || programError}
         </p>
       )}
-      <button disabled={pending || !programs.length} type="submit"
+      {!isEmailVerified && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Verify your contact email address in the Personal Data section before submitting your application.
+        </p>
+      )}
+      <button disabled={pending || !programs.length || !isEmailVerified} type="submit"
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
         {pending ? "Submitting…" : <>{application ? "Resubmit application" : "Submit freshman application"} <ArrowRight size={17} aria-hidden="true" /></>}
       </button>

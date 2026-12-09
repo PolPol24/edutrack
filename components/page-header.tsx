@@ -5,11 +5,12 @@ type PageHeaderProps = {
   title: ReactNode;
   titleId?: string;
   tone?: "light" | "dark";
+  className?: string;
 };
 
-export default function PageHeader({ note, title, titleId, tone = "light" }: PageHeaderProps) {
+export default function PageHeader({ note, title, titleId, tone = "light", className = "mb-7" }: PageHeaderProps) {
   return (
-    <header className="mb-7 print:hidden">
+    <header className={className + " print:hidden"}>
       <p data-page-note className={"text-sm font-medium " + (tone === "dark" ? "text-blue-200" : "text-blue-700")}>
         {note}
       </p>
