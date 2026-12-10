@@ -501,7 +501,19 @@ function review_registration(PDO $pdo, int $id, int $reviewer, string $action, s
     );
     $update->execute([$status, $reviewer, $note ?: null, $credentials['userId'] ?? $request['created_user_id'], $revisionReasons, (int)$revision, $id]);
     if ($action === 'approve') {
-        create_student_notification($pdo, (int)($credentials['userId'] ?? $request['created_user_id']), 'application_approved:' . $id, 'Application approved', 'Your application has been approved. You can now access your student profile.');
+        $reviewerQuery = $pdo->prepare('SELECT full_name FROM users WHERE user_id = ?');
+        $reviewerQuery->execute([$reviewer]);
+        $reviewerName = trim((string)($reviewerQuery->fetchColumn() ?: ''));
+        $approvalMessage = $reviewerName !== ''
+            ? "Your student profile and overall admission have been approved by Registrar {$reviewerName}. You can now access your student profile."
+            : 'Your student profile and overall admission have been approved. You can now access your student profile.';
+        create_student_notification(
+            $pdo,
+            (int)($credentials['userId'] ?? $request['created_user_id']),
+            'application_approved:' . $id,
+            'Application approved',
+            $approvalMessage
+        );
     }
     $pdo->commit();
     unset($credentials['userId']);

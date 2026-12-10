@@ -42,7 +42,7 @@ try {
     } else {
         $body = request_json();
         if (!$isAdmin && ($body['action'] ?? 'submit') !== 'submit') {
-            throw new RequestFailure(403, 'Only administrators can edit or remove submitted grades.');
+            throw new RequestFailure(403, 'Only administrators can edit submitted grades.');
         }
         $result = $isAdmin
             ? correct_enrollment_grade($pdo, (int)$actor['user_id'], $body)

@@ -20,6 +20,7 @@ const nextConfig = {
       { source: "/api/otp", destination: "http://127.0.0.1:8085/otp.php" },
       { source: "/api/applications", destination: "http://127.0.0.1:8085/applications.php" },
       { source: "/api/profile-edit-requests", destination: "http://127.0.0.1:8085/profile_edit_requests.php" },
+      { source: "/api/registrars", destination: "http://127.0.0.1:8085/registrars.php" },
       { source: "/api/students", destination: "http://127.0.0.1:8085/students.php" },
       { source: "/api/sections", destination: "http://127.0.0.1:8085/sections.php" },
       { source: "/api/programs", destination: "http://127.0.0.1:8085/programs.php" },

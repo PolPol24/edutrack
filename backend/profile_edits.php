@@ -214,13 +214,17 @@ function review_profile_edit(PDO $pdo, int $id, string $status, int $reviewerId,
         'UPDATE profile_edit_requests SET status = ?, rejection_reason = ?, reviewed_at = NOW(), reviewed_by_user_id = ? WHERE edit_request_id = ?'
     );
     $update->execute([$status, $reason, $reviewerId, $id]);
+    $reviewerQuery = $pdo->prepare('SELECT full_name FROM users WHERE user_id = ?');
+    $reviewerQuery->execute([$reviewerId]);
+    $reviewerName = trim((string)($reviewerQuery->fetchColumn() ?: ''));
+    $byRegistrar = $reviewerName !== '' ? " by Registrar {$reviewerName}" : '';
     if ($status === 'granted') {
         create_student_notification(
             $pdo,
             (int)$studentId,
             'profile_edit_granted:' . $id,
             'Profile edit request granted',
-            'Your requested information changes have been granted and applied to your student profile.'
+            "Your requested information changes have been granted{$byRegistrar} and applied to your student profile."
         );
     } elseif ($status === 'rejected') {
         create_student_notification(
@@ -228,7 +232,7 @@ function review_profile_edit(PDO $pdo, int $id, string $status, int $reviewerId,
             (int)$studentId,
             'profile_edit_rejected:' . $id,
             'Profile edit request rejected',
-            'Your requested information changes were rejected. Reason: ' . $reason
+            "Your requested information changes were rejected{$byRegistrar}. Reason: {$reason}"
         );
     }
     $pdo->commit();

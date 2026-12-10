@@ -15,6 +15,7 @@ import {
   ScanFace,
   Settings,
   ShieldAlert,
+  UserCog,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -887,6 +888,7 @@ export function AdminDashboardView({
           { href: "/admin/schedule", label: "Class Schedules", icon: <CalendarDays size={15} aria-hidden="true" /> },
           { href: "/admin/attendance", label: "Attendance", icon: <ScanFace size={15} aria-hidden="true" /> },
           { href: "/admin/grade-history", label: "Grade History", icon: <ClipboardList size={15} aria-hidden="true" /> },
+          { href: "/admin/registrars", label: "Registrars", icon: <UserCog size={15} aria-hidden="true" /> },
           { href: "/admin/configuration", label: "Configuration", icon: <Settings size={15} aria-hidden="true" /> },
         ]}
       />

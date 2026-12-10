@@ -19,7 +19,7 @@ type GradeRow = {
 };
 type Roster = { open: boolean; term: Term | null; terms: Term[]; grades: Record<string, string>; sections: Section[]; rows: GradeRow[] };
 type SavedGrade = { grade: string | null; remark: string | null; status: GradeRow["status"] };
-type GradeAction = "submit" | "edit" | "remove";
+type GradeAction = "submit" | "edit";
 
 const button = "rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50";
 const primaryButton = "rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50";
@@ -32,7 +32,6 @@ export default function GradeRoster({ canCorrect }: { canCorrect: boolean }) {
   const [sectionId, setSectionId] = useState<number | null>(null);
   const [studentId, setStudentId] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
-  const [removing, setRemoving] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [gradeError, setGradeError] = useState("");
@@ -69,7 +68,6 @@ export default function GradeRoster({ canCorrect }: { canCorrect: boolean }) {
   function openGrades(id: number) {
     setStudentId(id);
     setEditing(null);
-    setRemoving(null);
     setGradeError("");
     setMessage("");
     dialog.current?.showModal();
@@ -88,13 +86,11 @@ export default function GradeRoster({ canCorrect }: { canCorrect: boolean }) {
       setRoster(current => current && ({ ...current, rows: current.rows.map(item => item.enrollment_id === row.enrollment_id
         ? { ...item, final_grade: result.grade, result_status: result.remark, status: result.status }
         : item) }));
-      setMessage(action === "remove" ? `${row.course_code} grade removed.` : `${row.course_code} grade saved.`);
+      setMessage(`${row.course_code} grade saved.`);
       setEditing(null);
-      setRemoving(null);
     } catch (reason) {
       setGradeError(reason instanceof Error ? reason.message : "Could not save the grade.");
       setEditing(null);
-      setRemoving(null);
       await load();
     } finally { setSaving(false); }
   }
@@ -171,7 +167,6 @@ export default function GradeRoster({ canCorrect }: { canCorrect: boolean }) {
             <caption className="sr-only">{student?.name} course grades</caption>
             <thead className="border-b text-slate-600"><tr><th scope="col" className="p-3">Course</th><th scope="col" className="p-3">Instructor</th><th scope="col" className="p-3">Grade</th><th scope="col" className="p-3">Remark</th><th scope="col" className="p-3">Action</th></tr></thead>
             <tbody className="divide-y">{courses.map(row => {
-              const removingGrade = removing === row.enrollment_id;
               const editingGrade = editing === row.enrollment_id;
               const canSubmit = !canCorrect && roster?.open && row.status === "approved";
               return <tr key={row.enrollment_id}>
@@ -180,19 +175,13 @@ export default function GradeRoster({ canCorrect }: { canCorrect: boolean }) {
                 </th>
                 <td className="p-3">{row.instructor_name ?? "—"}</td>
                 <td className="p-3">{row.final_grade ?? "—"}</td><td className="p-3">{row.result_status?.toUpperCase() ?? "—"}</td>
-                <td className="p-3">{removingGrade ? <div className="space-y-2">
-                  <p className="text-rose-800">Remove {row.final_grade} and reopen this enrollment?</p>
-                  <div className="flex flex-wrap gap-2"><button type="button" disabled={saving} onClick={() => void save(row, "remove")} className="rounded-lg bg-rose-700 px-3 py-2 font-semibold text-white disabled:opacity-50">Remove grade</button>
-                    <button type="button" disabled={saving} onClick={() => setRemoving(null)} className={button}>Cancel</button></div>
-                </div> : editingGrade || canSubmit ? <form onSubmit={event => submit(event, row, editingGrade ? "edit" : "submit")} className="flex flex-wrap items-center gap-2">
+                <td className="p-3">{editingGrade || canSubmit ? <form onSubmit={event => submit(event, row, editingGrade ? "edit" : "submit")} className="flex flex-wrap items-center gap-2">
                   <select name="grade" defaultValue={editingGrade ? row.final_grade ?? "" : ""} required disabled={saving} aria-label={`Grade for ${row.course_code}`} className="rounded-lg border bg-white px-2 py-2">
                     <option value="">Select grade</option>{Object.entries(roster?.grades ?? {}).map(([grade, remark]) => <option key={grade} value={grade}>{grade} · {remark.toUpperCase()}</option>)}
                   </select><button type="submit" className={primaryButton} disabled={saving}>Save grade</button>
                   {editingGrade && <button type="button" disabled={saving} onClick={() => setEditing(null)} className={button}>Cancel</button>}
-                </form> : canCorrect && row.final_grade ? <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={saving} onClick={() => { setRemoving(null); setEditing(row.enrollment_id); }} className={button}>Edit</button>
-                  <button type="button" disabled={saving} onClick={() => { setEditing(null); setRemoving(row.enrollment_id); }} className={`${button} text-rose-700`}>Remove</button>
-                </div> : <span className="text-slate-500">{row.final_grade ? "Submitted" : canCorrect ? "No grade to correct" : "Submission closed"}</span>}</td>
+                </form> : canCorrect && row.final_grade ? <button type="button" disabled={saving} onClick={() => setEditing(row.enrollment_id)} className={button}>Edit</button>
+                  : <span className="text-slate-500">{row.final_grade ? "Submitted" : canCorrect ? "Not yet credited" : "Submission closed"}</span>}</td>
               </tr>;
             })}</tbody>
           </table></div>}

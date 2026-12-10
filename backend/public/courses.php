@@ -77,10 +77,11 @@ function validated_course(PDO $pdo, array $body): array
         }
     }
     $credits = $body['credits'] ?? null;
-    if (!is_numeric($credits) || !preg_match('/^\\d{1,3}(?:\\.\\d{1,2})?$/D', (string)$credits)) {
-        throw new RequestFailure(422, 'Enter credits from 0 to 999.99, with at most two decimal places.');
+    $creditsText = is_int($credits) ? (string)$credits : (is_string($credits) ? trim($credits) : '');
+    if ($creditsText === '' || !preg_match('/^\d{1,3}$/D', $creditsText)) {
+        throw new RequestFailure(422, 'Enter credits as a whole number from 0 to 999 (decimals are not allowed).');
     }
-    return [[$code, $name, $description, (string)$credits], array_unique($programIds)];
+    return [[$code, $name, $description, $creditsText], array_unique($programIds)];
 }
 
 function rule_threshold(array $body, string $key, int $maximum, string $label): ?int

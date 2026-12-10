@@ -159,14 +159,17 @@ function save_registrar_grade(PDO $pdo, array $settings, int $registrarId, array
 function correct_enrollment_grade(PDO $pdo, int $adminId, array $body): array
 {
     $action = $body['action'] ?? '';
+    if ($action === 'remove') {
+        throw new RequestFailure(403, 'Administrator grade management is edit-only.');
+    }
     $enrollmentId = filter_var($body['enrollment_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $grade = $action === 'edit' ? input_text($body, 'grade') : null;
-    if (!$enrollmentId || !in_array($action, ['edit', 'remove'], true) || ($grade !== null && !isset(ATLAS_GRADE_REMARKS[$grade]))) {
+    $grade = input_text($body, 'grade');
+    if (!$enrollmentId || $action !== 'edit' || !isset(ATLAS_GRADE_REMARKS[$grade])) {
         throw new RequestFailure(422, 'Choose an enrollment and a valid grade correction.');
     }
     $enrollment = lock_grade_enrollment($pdo, $enrollmentId);
     if ($enrollment['final_grade'] === null || $enrollment['status'] === 'cancelled') {
-        throw new RequestFailure(409, 'There is no submitted grade to correct for this enrollment.');
+        throw new RequestFailure(409, 'Only existing credited grades can be edited.');
     }
     if ($enrollment['final_grade'] !== ($body['expected_grade'] ?? null)) {
         throw new RequestFailure(409, 'The grade changed. Refresh the roster and review the current grade.');
@@ -174,7 +177,7 @@ function correct_enrollment_grade(PDO $pdo, int $adminId, array $body): array
     if ($grade === $enrollment['final_grade']) {
         return ['grade' => $grade, 'remark' => $enrollment['result_status'], 'status' => $enrollment['status']];
     }
-    return write_enrollment_grade($pdo, $adminId, $enrollment, $grade, $grade === null ? 'grade_removed' : 'grade_corrected');
+    return write_enrollment_grade($pdo, $adminId, $enrollment, $grade, 'grade_corrected');
 }
 
 function lock_grade_enrollment(PDO $pdo, int $enrollmentId): array

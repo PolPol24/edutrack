@@ -37,10 +37,15 @@ function admin_grade_history(PDO $pdo, array $settings, ?int $studentId): array
 function save_admin_grade_history(PDO $pdo, array $settings, int $adminId, array $body): array
 {
     $action = $body['action'] ?? '';
+    if ($action === 'history_add') {
+        throw new RequestFailure(403, 'Administrators cannot add grades to uncredited courses. Only existing credited grades can be edited.');
+    }
+    if ($action !== 'history_edit') {
+        throw new RequestFailure(403, 'Administrator grade management is edit-only.');
+    }
     $studentId = filter_var($body['student_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $grade = $action === 'history_remove' ? null : input_text($body, 'grade');
-    if (!$studentId || !in_array($action, ['history_add', 'history_edit', 'history_remove'], true)
-        || ($grade !== null && !isset(ATLAS_GRADE_REMARKS[$grade]))) {
+    $grade = input_text($body, 'grade');
+    if (!$studentId || !isset(ATLAS_GRADE_REMARKS[$grade])) {
         throw new RequestFailure(422, 'Choose a student and a grade from the grading scale.');
     }
     $query = $pdo->prepare("SELECT user_id, program_id FROM users WHERE user_id = ? AND role = 'student'
@@ -48,51 +53,34 @@ function save_admin_grade_history(PDO $pdo, array $settings, int $adminId, array
     $query->execute([$studentId]);
     $student = $query->fetch();
     if (!$student) throw new RequestFailure(404, 'This student record could not be found.');
-    if ($action === 'history_add') {
-        $courseId = filter_var($body['course_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $termId = filter_var($body['term_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if (!$courseId || !$termId) throw new RequestFailure(422, 'Choose a course and academic term.');
-        $query = $pdo->prepare('SELECT 1 FROM course_programs WHERE course_id = ? AND program_id = ?');
-        $query->execute([$courseId, $student['program_id']]);
-        if (!$query->fetchColumn()) throw new RequestFailure(422, 'Choose a course in this student’s program.');
-        $query = $pdo->prepare('SELECT 1 FROM academic_terms WHERE term_id = ? AND (academic_year_start, semester) <= (?, ?)');
-        $query->execute([$termId, $settings['academic_year_start'] ?? 0, $settings['semester'] ?? 0]);
-        if (!$query->fetchColumn()) throw new RequestFailure(422, 'Choose the current term or an earlier academic term.');
-        $query = $pdo->prepare('SELECT * FROM student_course_results WHERE student_user_id = ? AND course_id = ? AND term_id = ? FOR UPDATE');
-        $query->execute([$studentId, $courseId, $termId]);
-        if ($query->fetch()) throw new RequestFailure(409, 'A grade already exists for this course and term. Edit the existing result.');
-        $result = ['final_grade' => null, 'result_status' => null, 'recorded_by_user_id' => null, 'recorded_at' => null];
-    } else {
-        $resultId = filter_var($body['result_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if (!$resultId) throw new RequestFailure(422, 'Choose a grade history record.');
-        $query = $pdo->prepare('SELECT * FROM student_course_results WHERE result_id = ? AND student_user_id = ? FOR UPDATE');
-        $query->execute([$resultId, $studentId]);
-        $result = $query->fetch();
-        if (!$result) throw new RequestFailure(404, 'This grade history record could not be found. Refresh the history.');
-        foreach (['final_grade' => 'expected_grade', 'result_status' => 'expected_remark', 'recorded_at' => 'expected_recorded_at'] as $column => $expected) {
-            if (!array_key_exists($expected, $body) || $result[$column] !== $body[$expected]) {
-                throw new RequestFailure(409, 'The grade changed. Refresh the history and review the current result.');
-            }
-        }
-        $courseId = (int)$result['course_id'];
-        $termId = (int)$result['term_id'];
+
+    $resultId = filter_var($body['result_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$resultId) throw new RequestFailure(422, 'Choose a grade history record.');
+    $query = $pdo->prepare('SELECT * FROM student_course_results WHERE result_id = ? AND student_user_id = ? FOR UPDATE');
+    $query->execute([$resultId, $studentId]);
+    $result = $query->fetch();
+    if (!$result || $result['final_grade'] === null) {
+        throw new RequestFailure(404, 'Only existing credited grades can be edited. Refresh the history.');
     }
+    foreach (['final_grade' => 'expected_grade', 'result_status' => 'expected_remark', 'recorded_at' => 'expected_recorded_at'] as $column => $expected) {
+        if (!array_key_exists($expected, $body) || $result[$column] !== $body[$expected]) {
+            throw new RequestFailure(409, 'The grade changed. Refresh the history and review the current result.');
+        }
+    }
+    $courseId = (int)$result['course_id'];
+    $termId = (int)$result['term_id'];
+
     $query = $pdo->prepare('SELECT enrollment_id FROM enrollments WHERE student_user_id = ? AND course_id = ? AND term_id = ? FOR UPDATE');
     $query->execute([$studentId, $courseId, $termId]);
     $enrollmentId = $query->fetchColumn();
     if ($enrollmentId) {
         return write_enrollment_grade($pdo, $adminId, lock_grade_enrollment($pdo, (int)$enrollmentId), $grade, $action);
     }
-    $remark = $grade === null ? null : ATLAS_GRADE_REMARKS[$grade];
-    if ($grade === null) {
-        $pdo->prepare('DELETE FROM student_course_results WHERE result_id = ?')->execute([$result['result_id']]);
-    } else {
-        $pdo->prepare('INSERT INTO student_course_results
-            (student_user_id, course_id, term_id, final_grade, result_status, recorded_by_user_id)
-            VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE final_grade = VALUES(final_grade),
-            result_status = VALUES(result_status), recorded_by_user_id = VALUES(recorded_by_user_id), recorded_at = NOW()')
-            ->execute([$studentId, $courseId, $termId, $grade, $remark, $adminId]);
-    }
+    $remark = ATLAS_GRADE_REMARKS[$grade];
+    $pdo->prepare('UPDATE student_course_results
+        SET final_grade = ?, result_status = ?, recorded_by_user_id = ?, recorded_at = NOW()
+        WHERE result_id = ?')
+        ->execute([$grade, $remark, $adminId, $result['result_id']]);
     enrollment_audit($pdo, $adminId, $studentId, $action, [
         'course_id' => $courseId, 'term_id' => $termId, 'previous_grade' => $result['final_grade'],
         'previous_remark' => $result['result_status'], 'previous_recorded_by' => $result['recorded_by_user_id'],

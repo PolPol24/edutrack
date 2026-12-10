@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ScanFace, DoorOpen, Menu, X, Settings, Bell, BookOpen, ClipboardList, GraduationCap, Layers3, LayoutDashboard, LogOut, PencilLine, UserRound } from "lucide-react";
+import { CalendarDays, ScanFace, DoorOpen, Menu, X, Settings, Bell, BookOpen, ClipboardList, GraduationCap, Layers3, LayoutDashboard, LogOut, PencilLine, UserCog, UserRound } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -31,6 +31,7 @@ export default function PortalSidebar({ role, applicantOnly }: { role: Role; app
   if (role === "student" && !applicantOnly) items.push({ href: "/student/enrollment", label: "Enrollment", Icon: BookOpen });
   if (role === "student" && !applicantOnly) items.push({ href: "/student/grades", label: "Grades", Icon: GraduationCap });
   if (role === "student") items.push({ href: "/student/notifications", label: "Notifications", Icon: Bell });
+  if (role === "admin") items.push({ href: "/admin/registrars", label: "Registrars", Icon: UserCog });
   if (role === "admin") items.push({ href: "/admin/configuration", label: "Configuration", Icon: Settings });
   if (role === "admin") items.push({href:"/admin/rooms",label:"Rooms",Icon:DoorOpen});
   if (role !== "student" || !applicantOnly) items.push({href:"/"+role+"/schedule",label:role==="student"?"My Schedule":"Class Schedules",Icon:CalendarDays});
@@ -47,7 +48,7 @@ export default function PortalSidebar({ role, applicantOnly }: { role: Role; app
     { label: "Academic management", paths: ["/admin/programs", "/admin/courses", "/admin/sections"] },
     { label: "Student records", paths: ["/admin/students", "/registrar/grades", "/admin/grade-history"] },
     { label: "Class operations", paths: ["/admin/rooms", "/admin/schedule", "/admin/attendance"] },
-    { label: "System", paths: ["/admin/configuration"] },
+    { label: "System", paths: ["/admin/registrars", "/admin/configuration"] },
   ];
   const availableItems = [...items, ...(role === "registrar" ? enrollmentItems : [])];
   const groups = categoryDefinitions.map(category => ({

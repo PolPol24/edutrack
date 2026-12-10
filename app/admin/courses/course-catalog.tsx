@@ -37,6 +37,10 @@ const primaryClass = "inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3
 const secondaryClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50";
 const removeClass = "inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50";
 
+function sanitizeWholeNumber(value: string, maxLength = 3): string {
+  return value.replace(/\D/g, "").slice(0, maxLength);
+}
+
 export default function CourseCatalog({ registrarView = false }: { registrarView?: boolean }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [query, setQuery] = useState("");
@@ -82,6 +86,15 @@ export default function CourseCatalog({ registrarView = false }: { registrarView
     event.preventDefault();
     if (!action || busy) return;
     const form = new FormData(event.currentTarget);
+    if (action.kind === "add" || action.kind === "edit") {
+      const creditsVal = String(form.get("credits") ?? "").trim();
+      const lecVal = String(form.get("lecture_hours") ?? "").trim();
+      const labVal = String(form.get("laboratory_hours") ?? "").trim();
+      if (!/^\d{1,3}$/.test(creditsVal) || !/^\d{1,3}$/.test(lecVal) || !/^\d{1,3}$/.test(labVal)) {
+        setError("Credits, lecture hours, and lab hours must be whole numbers only (decimals are not allowed).");
+        return;
+      }
+    }
     const body = action.kind === "rules" ? {
       course_id: action.course.course_id,
       program_id: form.get("program_id"),
@@ -281,15 +294,67 @@ export default function CourseCatalog({ registrarView = false }: { registrarView
                   </select>
                 </label>
                 <label className="block text-sm font-medium">Credits
-                  <input name="credits" type="number" required min="0" max="999.99" step="0.01" className={fieldClass} defaultValue={selected?.credits} />
+                  <input
+                    name="credits"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{1,3}"
+                    maxLength={3}
+                    required
+                    title="Whole numbers only (decimals are not allowed)"
+                    placeholder="e.g. 3"
+                    className={fieldClass}
+                    defaultValue={selected ? String(Math.round(selected.credits)) : ""}
+                    onInput={(event) => {
+                      const target = event.currentTarget;
+                      const cleaned = sanitizeWholeNumber(target.value, 3);
+                      if (target.value !== cleaned) target.value = cleaned;
+                    }}
+                  />
                 </label>
                 <fieldset className="space-y-3 rounded-lg border p-3">
                   <legend className="px-1 text-sm font-medium">Contact hours</legend>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-sm font-medium">LEC hours<input name="lecture_hours" type="number" required min="0" max="999.99" step="0.01" className={fieldClass} defaultValue={selected?.lecture_hours ?? 0} /></label>
-                    <label className="block text-sm font-medium">LAB hours<input name="laboratory_hours" type="number" required min="0" max="999.99" step="0.01" className={fieldClass} defaultValue={selected?.laboratory_hours ?? 0} /></label>
+                    <label className="block text-sm font-medium">LEC hours
+                      <input
+                        name="lecture_hours"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{1,3}"
+                        maxLength={3}
+                        required
+                        title="Whole numbers only (decimals are not allowed)"
+                        placeholder="0"
+                        className={fieldClass}
+                        defaultValue={selected ? String(Math.round(selected.lecture_hours)) : "0"}
+                        onInput={(event) => {
+                          const target = event.currentTarget;
+                          const cleaned = sanitizeWholeNumber(target.value, 3);
+                          if (target.value !== cleaned) target.value = cleaned;
+                        }}
+                      />
+                    </label>
+                    <label className="block text-sm font-medium">LAB hours
+                      <input
+                        name="laboratory_hours"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{1,3}"
+                        maxLength={3}
+                        required
+                        title="Whole numbers only (decimals are not allowed)"
+                        placeholder="0"
+                        className={fieldClass}
+                        defaultValue={selected ? String(Math.round(selected.laboratory_hours)) : "0"}
+                        onInput={(event) => {
+                          const target = event.currentTarget;
+                          const cleaned = sanitizeWholeNumber(target.value, 3);
+                          if (target.value !== cleaned) target.value = cleaned;
+                        }}
+                      />
+                    </label>
                   </div>
-                  <p className="text-xs font-normal text-slate-500">Hours apply to every program assigned to this course and are separate from credits. A course with 0 LAB hours is pure lecture.</p>
+                  <p className="text-xs font-normal text-slate-500">Enter whole numbers only. Hours apply to every program assigned to this course and are separate from credits. A course with 0 LAB hours is pure lecture.</p>
                 </fieldset>
               </fieldset>
             )}
@@ -343,12 +408,18 @@ function ProgramRulesEditor({ course, catalog, busy }: { course: Course; catalog
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium">Minimum year standing
-          <input name="minimum_year" type="number" min="1" max="4" className={fieldClass} value={rule.minimum_year ?? ""}
-            onChange={(event) => setRule({ ...rule, minimum_year: event.target.value ? Number(event.target.value) : null })} />
+          <input name="minimum_year" type="text" inputMode="numeric" pattern="[1-4]" maxLength={1} title="Whole number from 1 to 4" className={fieldClass} value={rule.minimum_year ?? ""}
+            onChange={(event) => {
+              const cleaned = sanitizeWholeNumber(event.target.value, 1);
+              setRule({ ...rule, minimum_year: cleaned ? Number(cleaned) : null });
+            }} />
         </label>
         <label className="text-sm font-medium">Minimum credits (%)
-          <input name="minimum_credit_percent" type="number" min="1" max="100" className={fieldClass} value={rule.minimum_credit_percent ?? ""}
-            onChange={(event) => setRule({ ...rule, minimum_credit_percent: event.target.value ? Number(event.target.value) : null })} />
+          <input name="minimum_credit_percent" type="text" inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} title="Whole number from 1 to 100" className={fieldClass} value={rule.minimum_credit_percent ?? ""}
+            onChange={(event) => {
+              const cleaned = sanitizeWholeNumber(event.target.value, 3);
+              setRule({ ...rule, minimum_credit_percent: cleaned ? Number(cleaned) : null });
+            }} />
         </label>
       </div>
     </fieldset>

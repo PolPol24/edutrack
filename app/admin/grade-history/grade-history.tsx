@@ -11,7 +11,7 @@ type Result = Course & Term & {
   result_id: number; final_grade: string | null; result_status: string; recorded_at: string; year_level: number | null; instructor_name: string | null;
 };
 type History = { students: Student[]; student: Student | null; terms: Term[]; courses: Course[]; grades: Record<string, string>; results: Result[] };
-type Action = { kind: "add" } | { kind: "edit" | "remove"; row: Result };
+type Action = { kind: "edit"; row: Result };
 const button = "rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50";
 const field = "mt-1 block w-full rounded-lg border bg-white px-3 py-2 font-normal";
 const termLabel = (term: Term) => `${term.academic_year_start}–${Number(term.academic_year_start) + 1} · ${semesterLabel(Number(term.semester))}`;
@@ -51,20 +51,23 @@ export default function GradeHistory() {
     event.preventDefault();
     if (!action || saving) return;
     const form = new FormData(event.currentTarget);
-    const payload = action.kind === "add" ? {
-      course_id: Number(form.get("course_id")), term_id: Number(form.get("term_id")),
-    } : {
-      result_id: action.row.result_id, expected_grade: action.row.final_grade,
-      expected_remark: action.row.result_status, expected_recorded_at: action.row.recorded_at,
+    const payload = {
+      result_id: action.row.result_id,
+      expected_grade: action.row.final_grade,
+      expected_remark: action.row.result_status,
+      expected_recorded_at: action.row.recorded_at,
     };
     prepareToastSound();
     setSaving(true);
     setSaveError("");
     try {
       await enrollmentRequest("/api/grades?view=history", {
-        action: `history_${action.kind}`, student_id: Number(studentId), ...payload, grade: form.get("grade"),
+        action: "history_edit",
+        student_id: Number(studentId),
+        ...payload,
+        grade: form.get("grade"),
       });
-      setMessage(action.kind === "remove" ? "Grade history record removed." : "Grade history saved.");
+      setMessage("Grade history updated.");
       dialog.current?.close();
       setAction(null);
       setLoading(true);
@@ -102,10 +105,9 @@ export default function GradeHistory() {
     {loading ? <p role="status">Loading grade history…</p> : data?.student ? <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-5">
         <div><h2 className="font-semibold">{data.student.name}</h2><p className="mt-1 text-sm text-slate-600">{data.student.student_number} · {data.student.section_name ?? data.student.program_code ?? "Unassigned"}</p>
-          <p className="mt-2 text-sm text-slate-600">Changes update the student’s grade history and enrollment eligibility. All changes are recorded.</p></div>
-        <button type="button" onClick={() => open({ kind: "add" })} disabled={!data.terms.length || !data.courses.length || saving} className={button}>Add grade</button>
+          <p className="mt-2 text-sm text-slate-600">Grade history is edit-only. Administrators can only edit grades for courses already credited to the student; all changes are recorded.</p></div>
       </div>
-      {!data.results.length && <p className="rounded-2xl border bg-white p-5 text-sm text-slate-600">No grade history recorded for this student.</p>}
+      {!data.results.length && <p className="rounded-2xl border bg-white p-5 text-sm text-slate-600">No credited grade history recorded for this student.</p>}
       {Array.from(years).sort(([a], [b]) => (a || 5) - (b || 5)).map(([year, terms]) => <details key={year} open className="overflow-hidden rounded-2xl border bg-white">
         <summary className="cursor-pointer px-5 py-4 font-semibold">{year ? `Year ${year}` : "Year level unavailable"}</summary>
         <div className="space-y-3 border-t p-4">{Array.from(terms, ([key, rows]) => <details key={key} open className="overflow-hidden rounded-xl border">
@@ -115,29 +117,23 @@ export default function GradeHistory() {
             <tbody className="divide-y">{rows.map(row => <tr key={row.result_id}>
               <th scope="row" className="p-3 font-medium">{row.course_code}</th><td className="p-3">{row.course_name}</td>
               <td className="p-3">{row.instructor_name ?? "—"}</td><td className="p-3">{row.final_grade ?? "Not recorded"}</td><td className="p-3">{row.result_status.toUpperCase()}</td>
-              <td className="p-3"><div className="flex gap-2"><button type="button" disabled={saving} onClick={() => open({ kind: "edit", row })} className={button}>Edit</button>
-                <button type="button" disabled={saving} onClick={() => open({ kind: "remove", row })} className={`${button} text-rose-700`}>Remove</button></div></td>
+              <td className="p-3">{row.final_grade ? <button type="button" disabled={saving} onClick={() => open({ kind: "edit", row })} className={button}>Edit</button> : <span className="text-slate-500">Not credited</span>}</td>
             </tr>)}</tbody>
           </table></div>
         </details>)}</div>
       </details>)}
-    </> : <p className="rounded-2xl border bg-white p-5 text-sm text-slate-600">Select a student to manage their grade history.</p>}
+    </> : <p className="rounded-2xl border bg-white p-5 text-sm text-slate-600">Select a student to review and edit their grade history.</p>}
 
     <dialog ref={dialog} onClose={() => setAction(null)} onCancel={event => { if (saving) event.preventDefault(); }} aria-labelledby="history-dialog-title" className="m-auto max-h-[85vh] w-[94%] max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-950/50">
       {action && <form onSubmit={save} className="space-y-4">
-        <h2 id="history-dialog-title" className="text-lg font-semibold">{action.kind === "add" ? "Add grade" : action.kind === "edit" ? "Edit grade" : "Remove grade?"}</h2>
-        <p className="text-sm text-slate-600">{data?.student?.name}{action.kind !== "add" && ` · ${action.row.course_code} · ${termLabel(action.row)}`}</p>
-        {action.kind === "add" && <>
-          <label className="block text-sm font-medium">Academic term<select name="term_id" required disabled={saving} className={field}>{data?.terms.map(term => <option key={term.term_id} value={term.term_id}>{termLabel(term)}</option>)}</select></label>
-          <label className="block text-sm font-medium">Course<select name="course_id" required disabled={saving} defaultValue="" className={field}><option value="">Select course</option>{data?.courses.map(course => <option key={course.course_id} value={course.course_id}>{course.course_code} · {course.course_name}</option>)}</select></label>
-        </>}
-        {action.kind === "remove" ? <p className="text-sm text-rose-800">Remove this result from the student’s history? An associated enrollment will reopen unless it was cancelled. This may change prerequisite eligibility.</p> :
-          <label className="block text-sm font-medium">Grade<select name="grade" required disabled={saving} defaultValue={action.kind === "edit" ? action.row.final_grade ?? "" : ""} className={field}>
-            <option value="">Select grade</option>{Object.entries(data?.grades ?? {}).map(([grade, remark]) => <option key={grade} value={grade}>{grade} · {remark.toUpperCase()}</option>)}
-          </select></label>}
+        <h2 id="history-dialog-title" className="text-lg font-semibold">Edit grade</h2>
+        <p className="text-sm text-slate-600">{data?.student?.name} · {action.row.course_code} · {termLabel(action.row)}</p>
+        <label className="block text-sm font-medium">Grade<select name="grade" required disabled={saving} defaultValue={action.row.final_grade ?? ""} className={field}>
+          <option value="">Select grade</option>{Object.entries(data?.grades ?? {}).map(([grade, remark]) => <option key={grade} value={grade}>{grade} · {remark.toUpperCase()}</option>)}
+        </select></label>
         {saveError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{saveError}</p>}
         <div className="flex justify-end gap-3"><button type="button" disabled={saving} onClick={() => dialog.current?.close()} className={button}>Cancel</button>
-          <button type="submit" disabled={saving} className={`rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${action.kind === "remove" ? "bg-rose-700" : "bg-blue-600"}`}>{saving ? "Saving…" : action.kind === "remove" ? "Remove grade" : "Save grade"}</button></div>
+          <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save grade"}</button></div>
       </form>}
     </dialog>
     <SuccessToast message={message} onDismiss={dismissMessage} />

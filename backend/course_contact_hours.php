@@ -8,11 +8,11 @@ function validated_course_contact_hours(array $body): ?array
     $hours = [];
     foreach (['lecture_hours', 'laboratory_hours'] as $column) {
         $value = $body[$column] ?? null;
-        if ((!is_string($value) && !is_int($value) && !is_float($value))
-            || !preg_match('/^\d{1,3}(?:\.\d{1,2})?$/D', (string)$value)) {
-            throw new RequestFailure(422, 'Enter both lecture and lab hours from 0 to 999.99, with at most two decimal places.');
+        $valueText = is_int($value) ? (string)$value : (is_string($value) ? trim($value) : '');
+        if ($valueText === '' || !preg_match('/^\d{1,3}$/D', $valueText)) {
+            throw new RequestFailure(422, 'Enter both lecture and lab hours as whole numbers from 0 to 999 (decimals are not allowed).');
         }
-        $hours[] = (string)$value;
+        $hours[] = $valueText;
     }
     return $hours;
 }

@@ -35,8 +35,8 @@ try {
             $code.' has zero contact hours when the source does not specify them');
     }
     check_hours(validated_course_contact_hours([])===null,'older clients can omit hours without resetting them');
-    check_hours(validated_course_contact_hours(['lecture_hours'=>'1.50','laboratory_hours'=>'0'])===['1.50','0'],'fractional and zero hours are accepted');
-    foreach ([['lecture_hours'=>-1,'laboratory_hours'=>0],['lecture_hours'=>3],['lecture_hours'=>3,'laboratory_hours'=>'0.001'],
+    check_hours(validated_course_contact_hours(['lecture_hours'=>'2','laboratory_hours'=>'0'])===['2','0'],'whole-number and zero hours are accepted');
+    foreach ([['lecture_hours'=>'1.50','laboratory_hours'=>'0'],['lecture_hours'=>1.5,'laboratory_hours'=>0],['lecture_hours'=>-1,'laboratory_hours'=>0],['lecture_hours'=>3],['lecture_hours'=>3,'laboratory_hours'=>'0.001'],
         ['lecture_hours'=>true,'laboratory_hours'=>0],['lecture_hours'=>'1e2','laboratory_hours'=>0],['lecture_hours'=>1000,'laboratory_hours'=>0]] as $body) {
         $rejected=false;
         try { validated_course_contact_hours($body); } catch (RequestFailure $error) { $rejected=$error->status===422; }
