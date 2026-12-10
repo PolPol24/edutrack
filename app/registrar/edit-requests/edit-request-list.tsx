@@ -16,6 +16,7 @@ export default function EditRequestList() {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const dismissMessage = useCallback(() => setMessage(""), []);
@@ -33,6 +34,11 @@ export default function EditRequestList() {
 
   async function save() {
     if (!decision || saving) return;
+    const trimmedReason = rejectionReason.trim();
+    if (decision.status === "rejected" && !trimmedReason) {
+      setError("Enter a reason for rejecting this profile edit request.");
+      return;
+    }
     prepareToastSound();
     setSaving(true);
     setError("");
@@ -41,10 +47,19 @@ export default function EditRequestList() {
       await profileEditRequest("", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ edit_request_id: decision.id, status: decision.status }),
+        body: JSON.stringify({
+          edit_request_id: decision.id,
+          status: decision.status,
+          rejection_reason: decision.status === "rejected" ? trimmedReason : undefined,
+        }),
       });
-      setMessage(decision.status === "granted" ? "Request granted. The student profile was updated." : "Request rejected.");
+      setMessage(
+        decision.status === "granted"
+          ? "Request granted. The student profile was updated."
+          : "Request rejected. The student has been notified.",
+      );
       setDecision(null);
+      setRejectionReason("");
       setRefresh((value) => value + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this decision.");
@@ -61,6 +76,7 @@ export default function EditRequestList() {
             setResults(null);
             setError("");
             setDecision(null);
+            setRejectionReason("");
             setPages([0]);
             setFilter(event.target.value as Filter);
           }} className="rounded-lg border bg-white px-3 py-2 capitalize">
@@ -80,25 +96,107 @@ export default function EditRequestList() {
             {request.student_number && <> · Student {request.student_number}</>}
           </p>
           <ProfileEditChanges changes={request.changes} />
+          {request.status === "rejected" && request.rejection_reason && (
+            <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+              <strong className="font-semibold">Rejection reason:</strong> {request.rejection_reason}
+            </p>
+          )}
           {request.status === "pending" && (
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            <div className="mt-4">
               {decision?.id === request.edit_request_id ? (
-                <>
-                  <p className="mr-auto text-sm font-medium text-slate-700">
-                    {decision.status === "granted" ? "Apply the changes shown above?" : "Reject these proposed changes?"}
-                  </p>
-                  <button type="button" disabled={saving} onClick={() => setDecision(null)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Cancel</button>
-                  <button type="button" disabled={saving} onClick={save} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                    {saving ? "Saving…" : decision.status === "granted" ? "Confirm grant" : "Confirm rejection"}
-                  </button>
-                </>
+                decision.status === "rejected" ? (
+                  <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
+                    <label className="block text-sm font-medium text-slate-800">
+                      Reason for rejection <span className="text-rose-600">*</span>
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        required
+                        disabled={saving}
+                        value={rejectionReason}
+                        onChange={(event) => {
+                          setRejectionReason(event.target.value);
+                          if (error) setError("");
+                        }}
+                        placeholder="Explain why these changes were rejected (this reason will be sent to the student)."
+                        className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          setDecision(null);
+                          setRejectionReason("");
+                          setError("");
+                        }}
+                        className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving || !rejectionReason.trim()}
+                        onClick={save}
+                        className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        {saving ? "Saving…" : "Confirm rejection"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <p className="mr-auto text-sm font-medium text-slate-700">Apply the changes shown above?</p>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setDecision(null);
+                        setRejectionReason("");
+                        setError("");
+                      }}
+                      className="rounded-lg border px-3 py-2 text-sm font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={save}
+                      className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {saving ? "Saving…" : "Confirm grant"}
+                    </button>
+                  </div>
+                )
               ) : (
-                <>
-                  <button type="button" disabled={saving} onClick={() => setDecision({ id: request.edit_request_id, status: "rejected" })}
-                    className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Reject</button>
-                  <button type="button" disabled={saving} onClick={() => setDecision({ id: request.edit_request_id, status: "granted" })}
-                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Grant</button>
-                </>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setDecision({ id: request.edit_request_id, status: "rejected" });
+                      setRejectionReason("");
+                      setError("");
+                    }}
+                    className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setDecision({ id: request.edit_request_id, status: "granted" });
+                      setRejectionReason("");
+                      setError("");
+                    }}
+                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                  >
+                    Grant
+                  </button>
+                </div>
               )}
             </div>
           )}

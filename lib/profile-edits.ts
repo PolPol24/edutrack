@@ -9,6 +9,7 @@ export type ProfileEditRequest = {
   student_number: string | null;
   created_at: string;
   status: EditStatus;
+  rejection_reason?: string | null;
   changes: { field: string; before: string; after: string }[];
 };
 export type EditRequestsPage = { requests: ProfileEditRequest[]; hasMore: boolean };

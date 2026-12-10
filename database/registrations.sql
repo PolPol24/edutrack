@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS profile_edit_requests (
   application_id BIGINT UNSIGNED NOT NULL,
   changes JSON NOT NULL,
   status ENUM('pending', 'granted', 'rejected') NOT NULL DEFAULT 'pending',
+  rejection_reason VARCHAR(500) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   reviewed_at DATETIME NULL,
   reviewed_by_user_id BIGINT UNSIGNED NULL,
@@ -91,3 +92,6 @@ CREATE TABLE IF NOT EXISTS profile_edit_requests (
   CONSTRAINT fk_profile_edit_application FOREIGN KEY (application_id) REFERENCES student_applications (request_id),
   CONSTRAINT fk_profile_edit_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users (user_id)
 ) ENGINE=InnoDB;
+
+ALTER TABLE profile_edit_requests
+  ADD COLUMN IF NOT EXISTS rejection_reason VARCHAR(500) NULL AFTER status;

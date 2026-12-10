@@ -1,12 +1,24 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 const iconClass = "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400";
+
+const PASSWORD_RULES = [
+  { id: "length", label: "At least 12 characters", test: (value: string) => value.length >= 12 },
+  { id: "upper", label: "At least one uppercase letter (A–Z)", test: (value: string) => /[A-Z]/.test(value) },
+  { id: "lower", label: "At least one lowercase letter (a–z)", test: (value: string) => /[a-z]/.test(value) },
+  { id: "digit", label: "At least one number (0–9)", test: (value: string) => /[0-9]/.test(value) },
+  { id: "symbol", label: "At least one special character (!@#$%^&*…)", test: (value: string) => /[^A-Za-z0-9]/.test(value) },
+];
+
+function passwordByteLength(value: string): number {
+  return new TextEncoder().encode(value).length;
+}
 
 type Step = "request" | "verify" | "reset" | "done";
 
@@ -18,10 +30,15 @@ export default function ForgotPasswordForm() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [resending, setResending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const passwordResults = PASSWORD_RULES.map((rule) => ({ ...rule, passed: rule.test(newPassword) }));
+  const passwordScore = passwordResults.filter((rule) => rule.passed).length;
+  const isPasswordStrong = passwordScore === PASSWORD_RULES.length && passwordByteLength(newPassword) <= 72;
 
   async function postOtp<T>(payload: Record<string, unknown>): Promise<T> {
     const response = await fetch("/api/otp", {
@@ -96,8 +113,10 @@ export default function ForgotPasswordForm() {
   async function resetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    if (newPassword.length < 8) {
-      setError("Choose a password with at least 8 characters.");
+    if (!isPasswordStrong) {
+      setError(
+        "Choose a strong password of at least 12 characters (max 72 bytes) with uppercase, lowercase, a number, and a special character.",
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -158,11 +177,11 @@ export default function ForgotPasswordForm() {
               name="new_password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              minLength={8}
+              minLength={12}
               maxLength={72}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              placeholder="At least 8 characters"
+              placeholder="At least 12 characters"
               className={inputClass + " pr-12"}
               required
             />
@@ -175,8 +194,73 @@ export default function ForgotPasswordForm() {
               {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">Use at least 8 characters. All existing sessions will be signed out.</p>
+          <p className="mt-1.5 text-xs text-slate-500">All existing sessions will be signed out after resetting your password.</p>
         </div>
+
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-slate-700">Strong password guidelines</span>
+            <span
+              className={
+                newPassword.length === 0
+                  ? "text-slate-400"
+                  : passwordScore === 5
+                    ? "text-emerald-700"
+                    : passwordScore >= 3
+                      ? "text-amber-700"
+                      : "text-rose-700"
+              }
+            >
+              {newPassword.length === 0
+                ? "Not entered"
+                : passwordScore === 5
+                  ? "Strong"
+                  : passwordScore === 4
+                    ? "Good"
+                    : passwordScore >= 2
+                      ? "Fair"
+                      : "Weak"}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+            {PASSWORD_RULES.map((rule, index) => (
+              <div
+                key={rule.id}
+                className={
+                  "h-1.5 rounded-full transition-colors " +
+                  (index < passwordScore
+                    ? passwordScore === 5
+                      ? "bg-emerald-500"
+                      : passwordScore >= 3
+                        ? "bg-amber-500"
+                        : "bg-rose-500"
+                    : "bg-slate-200")
+                }
+              />
+            ))}
+          </div>
+          <ul className="space-y-1.5 text-xs">
+            {passwordResults.map((rule) => (
+              <li
+                key={rule.id}
+                className={"flex items-center gap-2 " + (rule.passed ? "font-medium text-emerald-700" : "text-slate-600")}
+              >
+                {rule.passed ? (
+                  <CheckCircle2 size={14} aria-hidden="true" className="shrink-0 text-emerald-600" />
+                ) : (
+                  <Circle size={14} aria-hidden="true" className="shrink-0 text-slate-400" />
+                )}
+                <span>{rule.label}</span>
+              </li>
+            ))}
+          </ul>
+          {passwordByteLength(newPassword) > 72 && (
+            <p role="alert" className="text-xs font-medium text-rose-700">
+              Password is too long (maximum 72 bytes).
+            </p>
+          )}
+        </div>
+
         <div>
           <label htmlFor="confirm_password" className="mb-1.5 block text-sm font-medium text-slate-700">Confirm new password</label>
           <div className="relative">
@@ -184,17 +268,30 @@ export default function ForgotPasswordForm() {
             <input
               id="confirm_password"
               name="confirm_password"
-              type={showPassword ? "text" : "password"}
+              type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
-              minLength={8}
+              minLength={12}
               maxLength={72}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder="Re-enter your new password"
-              className={inputClass}
+              className={inputClass + " pr-12"}
               required
             />
+            <button
+              type="button"
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              onClick={() => setShowConfirmPassword((visible) => !visible)}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 hover:text-slate-700"
+            >
+              {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
           </div>
+          {confirmPassword.length > 0 && (
+            <p className={"mt-1.5 text-xs font-medium " + (newPassword === confirmPassword ? "text-emerald-700" : "text-rose-700")}>
+              {newPassword === confirmPassword ? "Passwords match." : "Passwords do not match."}
+            </p>
+          )}
         </div>
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-3 text-sm text-red-700">{error}</p>}
         <button

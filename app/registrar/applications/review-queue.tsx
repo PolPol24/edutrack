@@ -9,7 +9,7 @@ import {
   type Application, type ApplicationStatus, type IssuedCredentials,
 } from "@/lib/registrations";
 
-const statuses = ["pending", "revision_required", "approved", "rejected", "all"] as const;
+const statuses = ["pending", "revision_required", "approved", "all"] as const;
 const statusClasses: Record<ApplicationStatus, string> = {
   pending: "bg-amber-50 text-amber-800",
   approved: "bg-emerald-50 text-emerald-800",

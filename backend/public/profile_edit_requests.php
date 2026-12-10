@@ -30,11 +30,12 @@ try {
         $body = request_json();
         $id = filter_var($body['edit_request_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $status = $body['status'] ?? '';
+        $rejectionReason = input_text($body, 'rejection_reason');
         if (!$id || !in_array($status, ['granted', 'rejected'], true)) {
             throw new RequestFailure(422, 'Choose an edit request and a valid decision.');
         }
         $pdo = rebuild_database();
-        review_profile_edit($pdo, $id, $status, (int)$registrar['user_id']);
+        review_profile_edit($pdo, $id, $status, (int)$registrar['user_id'], $rejectionReason);
         respond(200, ['status' => $status]);
     }
 

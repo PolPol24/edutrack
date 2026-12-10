@@ -258,7 +258,7 @@ export function StudentDashboardView({
               label="Current Load"
               value={
                 <>
-                  {summary.enrolled_courses} <span className="text-base font-semibold text-slate-500">subj</span>
+                  {summary.enrolled_courses} <span className="text-base font-semibold text-slate-500">course/s</span>
                 </>
               }
               subtext={`${summary.enrolled_credits} unit${summary.enrolled_credits === 1 ? "" : "s"} in active term`}

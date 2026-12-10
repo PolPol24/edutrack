@@ -81,8 +81,22 @@ function submit_profile_edit(PDO $pdo, int $studentId, mixed $proposed): int
     return $id;
 }
 
+function ensure_profile_edit_rejection_column(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $column = $pdo->query("SHOW COLUMNS FROM profile_edit_requests LIKE 'rejection_reason'")->fetch();
+    if (!$column) {
+        $pdo->exec('ALTER TABLE profile_edit_requests ADD COLUMN rejection_reason VARCHAR(500) NULL AFTER status');
+    }
+    $checked = true;
+}
+
 function profile_edit_requests(PDO $pdo, string $status, ?int $studentId, int $before): array
 {
+    ensure_profile_edit_rejection_column($pdo);
     $filters = [];
     $params = [];
     if ($studentId !== null) {
@@ -99,7 +113,7 @@ function profile_edit_requests(PDO $pdo, string $status, ?int $studentId, int $b
     }
     $where = $filters ? ' WHERE ' . implode(' AND ', $filters) : '';
     $query = $pdo->prepare(
-        "SELECT r.edit_request_id, r.changes, r.status, r.created_at, u.full_name, u.student_number
+        "SELECT r.edit_request_id, r.changes, r.status, r.rejection_reason, r.created_at, u.full_name, u.student_number
          FROM profile_edit_requests r
          JOIN student_applications a ON a.request_id = r.application_id
          JOIN users u ON u.user_id = a.created_user_id"
@@ -160,8 +174,21 @@ function apply_profile_edit(PDO $pdo, array $application, array $changes): void
     $name->execute([registration_name($record), $studentId]);
 }
 
-function review_profile_edit(PDO $pdo, int $id, string $status, int $reviewerId): void
+function review_profile_edit(PDO $pdo, int $id, string $status, int $reviewerId, string $rejectionReason = ''): void
 {
+    $reason = null;
+    if ($status === 'rejected') {
+        $trimmed = trim($rejectionReason);
+        if ($trimmed === '') {
+            throw new RequestFailure(422, 'Enter a reason for rejecting this profile edit request.');
+        }
+        if (!mb_check_encoding($trimmed, 'UTF-8') || str_contains($trimmed, "\0") || mb_strlen($trimmed, 'UTF-8') > 500) {
+            throw new RequestFailure(422, 'Rejection reason must be 500 characters or fewer.');
+        }
+        $reason = $trimmed;
+    }
+
+    ensure_profile_edit_rejection_column($pdo);
     $pdo->beginTransaction();
     $lookup = $pdo->prepare(
         'SELECT a.created_user_id FROM profile_edit_requests r
@@ -183,10 +210,26 @@ function review_profile_edit(PDO $pdo, int $id, string $status, int $reviewerId)
     if ($status === 'granted') {
         apply_profile_edit($pdo, $application, json_decode($request['changes'], true, flags: JSON_THROW_ON_ERROR));
     }
-    $update = $pdo->prepare('UPDATE profile_edit_requests SET status = ?, reviewed_at = NOW(), reviewed_by_user_id = ? WHERE edit_request_id = ?');
-    $update->execute([$status, $reviewerId, $id]);
+    $update = $pdo->prepare(
+        'UPDATE profile_edit_requests SET status = ?, rejection_reason = ?, reviewed_at = NOW(), reviewed_by_user_id = ? WHERE edit_request_id = ?'
+    );
+    $update->execute([$status, $reason, $reviewerId, $id]);
     if ($status === 'granted') {
-        create_student_notification($pdo, (int)$studentId, 'profile_edit_granted:' . $id, 'Profile edit request granted', 'Your requested information changes have been granted and applied to your student profile.');
+        create_student_notification(
+            $pdo,
+            (int)$studentId,
+            'profile_edit_granted:' . $id,
+            'Profile edit request granted',
+            'Your requested information changes have been granted and applied to your student profile.'
+        );
+    } elseif ($status === 'rejected') {
+        create_student_notification(
+            $pdo,
+            (int)$studentId,
+            'profile_edit_rejected:' . $id,
+            'Profile edit request rejected',
+            'Your requested information changes were rejected. Reason: ' . $reason
+        );
     }
     $pdo->commit();
 }

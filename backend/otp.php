@@ -568,11 +568,20 @@ function complete_password_reset(PDO $pdo, mixed $rawResetToken, mixed $newPassw
     if (!is_string($rawResetToken) || !preg_match('/^[a-f0-9]{64}$/', $rawResetToken)) {
         throw new RequestFailure(422, 'Your password reset session has expired. Please request a new verification code.');
     }
-    if (!is_string($newPassword) || mb_strlen($newPassword, 'UTF-8') < 8 || str_contains($newPassword, "\0")) {
-        throw new RequestFailure(422, 'Choose a password with at least 8 characters.');
-    }
-    if (strlen($newPassword) > 72) {
-        throw new RequestFailure(422, 'Your new password is too long. Use fewer characters.');
+    if (
+        !is_string($newPassword) ||
+        mb_strlen($newPassword, 'UTF-8') < 12 ||
+        strlen($newPassword) > 72 ||
+        str_contains($newPassword, "\0") ||
+        !preg_match('/[A-Z]/', $newPassword) ||
+        !preg_match('/[a-z]/', $newPassword) ||
+        !preg_match('/[0-9]/', $newPassword) ||
+        !preg_match('/[^A-Za-z0-9]/', $newPassword)
+    ) {
+        throw new RequestFailure(
+            422,
+            'Choose a strong password of at least 12 characters (max 72 bytes) with uppercase, lowercase, a number, and a special character.'
+        );
     }
 
     $tokenHash = hash('sha256', $rawResetToken);

@@ -662,7 +662,7 @@ CREATE TABLE `email_otps` (
   KEY `ix_email_otps_expires` (`expires_at`),
   KEY `fk_email_otps_user` (`user_id`),
   CONSTRAINT `fk_email_otps_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -902,7 +902,7 @@ CREATE TABLE `otp_audit_logs` (
   CONSTRAINT `fk_otp_audit_application` FOREIGN KEY (`application_id`) REFERENCES `student_applications` (`request_id`) ON DELETE SET NULL,
   CONSTRAINT `fk_otp_audit_otp` FOREIGN KEY (`otp_id`) REFERENCES `email_otps` (`otp_id`) ON DELETE SET NULL,
   CONSTRAINT `fk_otp_audit_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -931,7 +931,7 @@ CREATE TABLE `otp_rate_limits` (
   PRIMARY KEY (`rate_limit_id`),
   KEY `ix_otp_rate_limits_subject` (`purpose`,`subject_hash`,`created_at`),
   KEY `ix_otp_rate_limits_ip` (`purpose`,`ip_address`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -956,6 +956,7 @@ CREATE TABLE `profile_edit_requests` (
   `application_id` bigint(20) unsigned NOT NULL,
   `changes` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`changes`)),
   `status` enum('pending','granted','rejected') NOT NULL DEFAULT 'pending',
+  `rejection_reason` varchar(500) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `reviewed_at` datetime DEFAULT NULL,
   `reviewed_by_user_id` bigint(20) unsigned DEFAULT NULL,
@@ -967,7 +968,7 @@ CREATE TABLE `profile_edit_requests` (
   KEY `fk_profile_edit_reviewer` (`reviewed_by_user_id`),
   CONSTRAINT `fk_profile_edit_application` FOREIGN KEY (`application_id`) REFERENCES `student_applications` (`request_id`),
   CONSTRAINT `fk_profile_edit_reviewer` FOREIGN KEY (`reviewed_by_user_id`) REFERENCES `users` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1213,7 +1214,7 @@ CREATE TABLE `student_applications` (
   CONSTRAINT `fk_application_program` FOREIGN KEY (`program_id`) REFERENCES `programs` (`program_id`),
   CONSTRAINT `fk_application_reviewer` FOREIGN KEY (`reviewed_by_user_id`) REFERENCES `users` (`user_id`),
   CONSTRAINT `fk_application_student` FOREIGN KEY (`created_user_id`) REFERENCES `users` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1282,7 +1283,7 @@ CREATE TABLE `student_notifications` (
   UNIQUE KEY `uq_notification_event` (`event_key`),
   KEY `ix_notification_owner` (`user_id`,`notification_id`),
   CONSTRAINT `fk_notification_student` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1369,7 +1370,7 @@ CREATE TABLE `users` (
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `uq_users_email` (`email`),
   UNIQUE KEY `uq_users_student_number` (`student_number`)
-) ENGINE=InnoDB AUTO_INCREMENT=451 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=452 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

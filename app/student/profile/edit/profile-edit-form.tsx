@@ -73,6 +73,11 @@ export default function ProfileEditForm() {
         <section className="rounded-xl border bg-white p-5">
           <h2 className="font-semibold text-slate-900">Latest edit request <span className="ml-2 text-sm font-medium capitalize text-slate-600">{request.status}</span></h2>
           <ProfileEditChanges changes={request.changes} />
+          {request.status === "rejected" && request.rejection_reason && (
+            <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+              <strong className="font-semibold">Reason for rejection:</strong> {request.rejection_reason}
+            </p>
+          )}
         </section>
       )}
       {!pending && (

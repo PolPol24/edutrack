@@ -191,6 +191,13 @@ try {
     $verifiedReset = verify_password_reset_otp($pdo, $studentNumber, $resetOtp);
     assert_true($verifiedReset['verified'] === true && !empty($verifiedReset['reset_token']), 'Valid password reset OTP must return reset_token');
 
+    // Weak password must be rejected before consuming token
+    assert_failure(
+        fn () => complete_password_reset($pdo, $verifiedReset['reset_token'], 'weakpass1'),
+        422,
+        'Weak password must be rejected during password reset'
+    );
+
     // Complete password reset
     $resetDone = complete_password_reset($pdo, $verifiedReset['reset_token'], $newPassword);
     assert_true($resetDone['reset'] === true, 'Password reset must succeed');
