@@ -1,6 +1,13 @@
 #!/bin/sh
 # $3 is 1 on branch checkout, 0 on file checkout
-if [ "$3" != "1" ] || [ "${EDUTRACK_SKIP_DB_SYNC:-0}" = "1" ]; then
+if [ "$3" != "1" ]; then
+  exit 0
+fi
+
+# Invalidate stale Next.js production build markers when switching branches
+rm -f .next/BUILD_ID .next/.edutrack-build-fingerprint 2>/dev/null || true
+
+if [ "${EDUTRACK_SKIP_DB_SYNC:-0}" = "1" ]; then
   exit 0
 fi
 

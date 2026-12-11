@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -530,18 +531,142 @@ async function startFaceService() {
   return ready;
 }
 
+const BUILD_FINGERPRINT_PATH = path.join(rootDir, ".next", ".edutrack-build-fingerprint");
+const FRONTEND_DIRS = ["app", "components", "lib", "types", "config", "public"];
+const FRONTEND_FILES = [
+  "next.config.js",
+  "package.json",
+  "package-lock.json",
+  "tailwind.config.js",
+  "postcss.config.js",
+  "tsconfig.json",
+];
+const MAX_HASH_FILE_BYTES = 1024 * 1024;
+
+function hashDirectory(hash, dirPath) {
+  if (!fs.existsSync(dirPath)) return;
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      hashDirectory(hash, fullPath);
+    } else if (entry.isFile()) {
+      const rel = path.relative(rootDir, fullPath).replace(/\\/g, "/");
+      const stat = fs.statSync(fullPath);
+      hash.update(`F:${rel}:${stat.size}\n`);
+      if (stat.size <= MAX_HASH_FILE_BYTES) {
+        hash.update(fs.readFileSync(fullPath));
+      } else {
+        hash.update(`M:${Math.trunc(stat.mtimeMs)}\n`);
+      }
+    }
+  }
+}
+
+function computeFrontendFingerprint() {
+  const hash = createHash("sha256");
+  for (const relFile of FRONTEND_FILES) {
+    const fullPath = path.join(rootDir, relFile);
+    if (!fs.existsSync(fullPath)) continue;
+    const stat = fs.statSync(fullPath);
+    hash.update(`R:${relFile}:${stat.size}\n`);
+    hash.update(fs.readFileSync(fullPath));
+  }
+  for (const relDir of FRONTEND_DIRS) {
+    hashDirectory(hash, path.join(rootDir, relDir));
+  }
+  return hash.digest("hex");
+}
+
+function readBuildFingerprint() {
+  try {
+    return fs.readFileSync(BUILD_FINGERPRINT_PATH, "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+function writeBuildFingerprint(fingerprint) {
+  const nextDir = path.dirname(BUILD_FINGERPRINT_PATH);
+  if (fs.existsSync(nextDir)) {
+    fs.writeFileSync(BUILD_FINGERPRINT_PATH, `${fingerprint}\n`, "utf8");
+  }
+}
+
+function getListeningPidsOnPort(port) {
+  if (process.platform === "win32") {
+    const ps =
+      `Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | ` +
+      `Select-Object -ExpandProperty OwningProcess -Unique`;
+    const res = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8" });
+    if (res.status !== 0 || !res.stdout) return [];
+    return res.stdout
+      .split(/\r?\n/)
+      .map((s) => Number.parseInt(s.trim(), 10))
+      .filter((pid) => Number.isInteger(pid) && pid > 0 && pid !== process.pid);
+  }
+  const res = spawnSync("lsof", ["-ti", `tcp:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" });
+  if (res.status !== 0 || !res.stdout) return [];
+  return res.stdout
+    .split(/\r?\n/)
+    .map((s) => Number.parseInt(s.trim(), 10))
+    .filter((pid) => Number.isInteger(pid) && pid > 0 && pid !== process.pid);
+}
+
+async function stopProcessesOnPort(port, timeoutMs = 8000) {
+  const pids = getListeningPidsOnPort(port);
+  for (const pid of pids) {
+    if (process.platform === "win32") {
+      spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+    } else {
+      try {
+        process.kill(pid, "SIGTERM");
+      } catch {
+        // Ignore already exited processes
+      }
+    }
+  }
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await isPortOpen(port))) return true;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return !(await isPortOpen(port));
+}
+
 async function startNextJs() {
+  const buildIdPath = path.join(rootDir, ".next", "BUILD_ID");
+  const currentFingerprint = !isDev && !skipBuild ? computeFrontendFingerprint() : "";
+  const buildReason = isDev || skipBuild
+    ? ""
+    : forceRebuild
+      ? "Rebuilding EduTrack Atlas (--rebuild)..."
+      : !fs.existsSync(buildIdPath)
+        ? "No production build found (.next). Building EduTrack Atlas..."
+        : readBuildFingerprint() !== currentFingerprint
+          ? "Source files changed since last build. Rebuilding EduTrack Atlas..."
+          : "";
+
   if (await isPortOpen(NEXT_PORT)) {
-    log("nextjs", `Already running on https://localhost:${NEXT_PORT}.`);
-    return true;
+    if (!buildReason) {
+      log("nextjs", `Already running on https://localhost:${NEXT_PORT}.`);
+      return true;
+    }
+    log("nextjs", `Detected updated source files while Next.js is running on port ${NEXT_PORT}. Restarting with fresh build...`);
+    const stopped = await stopProcessesOnPort(NEXT_PORT);
+    if (!stopped) {
+      log("nextjs", `Warning: could not stop existing process on port ${NEXT_PORT}. Run edutrack-restart.cmd manually.`);
+      return false;
+    }
   }
 
-  const buildIdPath = path.join(rootDir, ".next", "BUILD_ID");
-  if (!isDev && !skipBuild && (forceRebuild || !fs.existsSync(buildIdPath))) {
-    log("nextjs", forceRebuild ? "Rebuilding EduTrack Atlas (--rebuild)..." : "No production build found (.next). Building EduTrack Atlas...");
+  if (buildReason) {
+    log("nextjs", buildReason);
     if (!runSync("nextjs", "npm", ["run", "build"], { shell: process.platform === "win32" })) {
       shutdown(1);
     }
+    writeBuildFingerprint(currentFingerprint);
   }
 
   const serverScript = path.join(rootDir, "scripts", "https-server.mjs");
