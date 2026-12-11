@@ -20,18 +20,18 @@ import androidx.compose.ui.graphics.Color
 
 //Start - Partial Color List
 
-//Light Colors
-val primaryLight = Color(0xFF00506E)
-val primaryContainerLight = Color(0xFF23759B)
-val secondaryLight = Color(0xFF486271)
-val tertiaryLight = Color(0xFF613A73)
+//Light Colors (EduTrack Brand Blue)
+val primaryLight = Color(0xFF1D6CE0)
+val primaryContainerLight = Color(0xFFDBEAFE)
+val secondaryLight = Color(0xFF475569)
+val tertiaryLight = Color(0xFF0284C7)
 
 
-//Dark Colors
-val primaryDark = Color(0xFF87CFF9)
-val primaryContainerDark = Color(0xFF005C7D)
-val secondaryDark = Color(0xFFB0CADC)
-val tertiaryDark = Color(0xFFE6B5F8)
+//Dark Colors (EduTrack Brand Blue)
+val primaryDark = Color(0xFF60A5FA)
+val primaryContainerDark = Color(0xFF1E3A8A)
+val secondaryDark = Color(0xFFCBD5E1)
+val tertiaryDark = Color(0xFF38BDF8)
 
 //End - Partial Color List
 

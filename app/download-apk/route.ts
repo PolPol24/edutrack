@@ -13,6 +13,16 @@ const APK_CANDIDATES = [
     'build',
     'outputs',
     'apk',
+    'release',
+    'app-release.apk'
+  ),
+  path.join(
+    process.cwd(),
+    'mobile',
+    'app',
+    'build',
+    'outputs',
+    'apk',
     'debug',
     'app-debug.apk'
   ),

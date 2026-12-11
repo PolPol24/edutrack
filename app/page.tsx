@@ -1,4 +1,4 @@
-import { GraduationCap } from "lucide-react";
+import { Download, GraduationCap, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ThemeToggle from "@/components/theme-toggle";
@@ -63,6 +63,25 @@ export default async function Home() {
             ) : (
               <p className="text-sm text-slate-500">Admission status is temporarily unavailable. Please try again later.</p>
             )}
+          </div>
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 text-center shadow-sm">
+            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-slate-800">
+              <Smartphone size={16} aria-hidden="true" className="text-blue-600" />
+              <span>EduTrack Mobile App</span>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              Available for Android OS only.
+            </p>
+            <div className="pt-4">
+              <a
+                href="/download-apk"
+                download="EduTrack.apk"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700"
+              >
+                <Download size={16} aria-hidden="true" />
+                Download Mobile App
+              </a>
+            </div>
           </div>
         </div>
       </section>
