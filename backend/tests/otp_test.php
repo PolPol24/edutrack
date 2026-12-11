@@ -37,9 +37,8 @@ $studentNumber = '9' . str_pad((string)random_int(10000000, 99999999), 8, '0', S
 $unknownIdentifier = "nonexistent.{$runId}@edutrack.edu";
 
 $sentEmails = [];
-$mockTransport = static function (string $url, array $headers, array $payload) use (&$sentEmails): array {
-    $sentEmails[] = ['url' => $url, 'headers' => $headers, 'payload' => $payload];
-    return ['status' => 200, 'body' => '{"id":"re_test_123"}'];
+$mockTransport = static function (array $payload) use (&$sentEmails): void {
+    $sentEmails[] = ['payload' => $payload];
 };
 
 $extractOtp = static function (array $emailPayload): string {

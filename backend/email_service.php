@@ -41,7 +41,7 @@ function load_dotenv_values(string $path): array
     return $values;
 }
 
-function resend_env_value(string $key, string $default = ''): string
+function email_env_value(string $key): string
 {
     $env = getenv($key);
     if ($env !== false && trim($env) !== '') {
@@ -62,15 +62,14 @@ function resend_env_value(string $key, string $default = ''): string
     if (isset($dotenv[$key]) && trim($dotenv[$key]) !== '') {
         return trim($dotenv[$key]);
     }
-    return $default;
+    return '';
 }
 
-function resend_config(): array
+function google_workspace_email_config(): array
 {
     return [
-        'api_key' => resend_env_value('RESEND_API_KEY'),
-        'from' => resend_env_value('RESEND_FROM_EMAIL', 'EduTrack Atlas <onboarding@resend.dev>'),
-        'api_url' => resend_env_value('RESEND_API_URL', 'https://api.resend.com/emails'),
+        'email' => email_env_value('GOOGLE_WORKSPACE_EMAIL'),
+        'app_password' => str_replace(' ', '', email_env_value('GOOGLE_WORKSPACE_APP_PASSWORD')),
     ];
 }
 
@@ -143,71 +142,89 @@ HTML;
     ];
 }
 
-/**
- * Send an OTP email through the Resend Email API.
- *
- * @param callable|null $transport Optional test transport: fn(string $url, array $headers, array $payload): array{status:int, body:string}
- */
-function send_otp_email(string $toEmail, string $otpCode, string $purpose, ?callable $transport = null): array
+function build_otp_smtp_message(array $payload): string
 {
-    $config = resend_config();
-    $payload = build_otp_email_payload($toEmail, $otpCode, $purpose, $config['from']);
+    $boundary = 'edutrack-' . bin2hex(random_bytes(16));
+    $subject = '=?UTF-8?B?' . base64_encode($payload['subject']) . '?=';
+    $message = implode("\r\n", [
+        'Date: ' . gmdate(DATE_RFC2822),
+        'From: ' . $payload['from'],
+        'To: <' . $payload['to'][0] . '>',
+        'Subject: ' . $subject,
+        'MIME-Version: 1.0',
+        'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+        '',
+        '',
+    ]);
+    foreach (['text' => 'plain', 'html' => 'html'] as $field => $type) {
+        $message .= "--{$boundary}\r\n"
+            . "Content-Type: text/{$type}; charset=UTF-8\r\n"
+            . "Content-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($payload[$field]), 76, "\r\n");
+    }
+    return $message . "--{$boundary}--\r\n";
+}
+
+/** @param callable|null $transport Optional test transport: fn(array $payload): void */
+function send_otp_email(string $toEmail, string $otpCode, string $purpose, ?callable $transport = null): void
+{
+    $config = google_workspace_email_config();
+    $sender = $config['email'];
+    $payload = build_otp_email_payload($toEmail, $otpCode, $purpose, 'EduTrack Atlas <' . $sender . '>');
 
     if ($transport !== null) {
-        $result = $transport($config['api_url'], [
-            'Authorization: Bearer ' . ($config['api_key'] ?: 'test'),
-            'Content-Type: application/json',
-        ], $payload);
-        $status = (int)($result['status'] ?? 0);
-        if ($status < 200 || $status >= 300) {
-            throw new RequestFailure(503, 'Unable to send the verification email right now. Please try again later.');
-        }
-        return ['status' => $status, 'body' => $result['body'] ?? ''];
+        $transport($payload);
+        return;
     }
 
-    if ($config['api_key'] === '') {
-        error_log('[edutrack-otp] RESEND_API_KEY is not configured.');
+    if (!filter_var($sender, FILTER_VALIDATE_EMAIL) || $config['app_password'] === '') {
+        error_log('[edutrack-otp] Google Workspace email or app password is not configured.');
         throw new RequestFailure(503, 'Email verification is not configured on this server. Please contact the administrator.');
     }
 
+    if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+        throw new RequestFailure(422, 'Enter a valid contact email address.');
+    }
+
     if (!function_exists('curl_init')) {
-        error_log('[edutrack-otp] PHP cURL extension is required for Resend API.');
+        error_log('[edutrack-otp] PHP cURL is required for Google Workspace SMTP.');
         throw new RequestFailure(503, 'Email delivery is temporarily unavailable.');
     }
 
-    $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
-    $ch = curl_init($config['api_url']);
+    $ch = curl_init('smtps://smtp.gmail.com:465');
     if ($ch === false) {
         throw new RequestFailure(503, 'Email delivery is temporarily unavailable.');
     }
 
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $encoded,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_CONNECTTIMEOUT => 8,
-        CURLOPT_HTTPHEADER => [
-            'Authorization: Bearer ' . $config['api_key'],
-            'Content-Type: application/json',
-            'User-Agent: EduTrack-Atlas/1.0',
-        ],
-    ]);
+    $message = build_otp_smtp_message($payload);
+    $offset = 0;
+    try {
+        curl_setopt_array($ch, [
+            CURLOPT_USERNAME => $sender,
+            CURLOPT_PASSWORD => $config['app_password'],
+            CURLOPT_MAIL_FROM => '<' . $sender . '>',
+            CURLOPT_MAIL_RCPT => ['<' . $toEmail . '>'],
+            CURLOPT_UPLOAD => true,
+            CURLOPT_READFUNCTION => static function ($handle, $stream, int $length) use ($message, &$offset): string {
+                $chunk = substr($message, $offset, $length);
+                $offset += strlen($chunk);
+                return $chunk;
+            },
+            CURLOPT_INFILESIZE => strlen($message),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_CONNECTTIMEOUT => 8,
+        ]);
 
-    $responseBody = curl_exec($ch);
-    $curlError = curl_error($ch);
-    $statusCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($responseBody === false || $curlError !== '') {
-        error_log('[edutrack-otp] Resend cURL error: ' . $curlError);
-        throw new RequestFailure(503, 'Unable to send the verification email right now. Please try again later.');
+        $response = curl_exec($ch);
+        $statusCode = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        if ($response === false || $statusCode !== 250) {
+            error_log('[edutrack-otp] Google Workspace SMTP failed (cURL ' . curl_errno($ch) . ', SMTP ' . $statusCode . ').');
+            throw new RequestFailure(503, 'Unable to send the verification email right now. Please try again later.');
+        }
+    } finally {
+        curl_close($ch);
     }
-
-    if ($statusCode < 200 || $statusCode >= 300) {
-        error_log('[edutrack-otp] Resend API HTTP ' . $statusCode . ': ' . $responseBody);
-        throw new RequestFailure(503, 'Unable to send the verification email right now. Please try again later.');
-    }
-
-    return ['status' => $statusCode, 'body' => (string)$responseBody];
 }
